@@ -288,3 +288,93 @@ preguntas:
   respuesta: true
   explicacion: |
     Verdadero. Cada celda predice cajas (posición, tamaño y confianza) y probabilidades de clase para los objetos cuyo centro cae en ella. Una sola pasada da todas las predicciones; después se aplica supresión de no máximos.
+- id: u06-p27
+  tipo: opcion
+  enunciado: |
+    En una red recurrente $\mathbf{h}_t = \tanh(\mathbf{W}\mathbf{h}_{t-1} + \mathbf{U}\mathbf{e}_{x_t} + \mathbf{b})$ desenrollada sobre $T$ letras, ¿cómo se obtiene $\partial L / \partial \mathbf{W}$ con la retropropagación en el tiempo?
+  opciones:
+  - texto: Sumando sobre $t = 1, \dots, T$ lo que aporta cada paso, $\boldsymbol\gamma_t \mathbf{h}_{t-1}^\top$, porque $\mathbf{W}$ es la misma matriz en todos los pasos.
+    correcta: true
+  - texto: Usando solo el último paso, porque la pérdida depende de $\mathbf{W}$ únicamente a través de $\mathbf{h}_T$.
+    retro: Hay una pérdida por letra, y $\mathbf{W}$ interviene en cada paso; todas esas dependencias cuentan.
+  - texto: Calculando un gradiente distinto para la copia de $\mathbf{W}$ de cada paso y actualizando cada copia por separado.
+    retro: Las copias son la misma matriz; si se actualizaran por separado dejarían de ser iguales y la red ya no sería recurrente.
+  - texto: Promediando los gradientes de los estados $\partial L/\partial \mathbf{h}_t$.
+    retro: Esos son gradientes respecto de los estados, no de los pesos; falta multiplicar por $\mathbf{h}_{t-1}^\top$ después de pasar por la derivada de la tanh.
+  explicacion: |
+    Con $\boldsymbol\gamma_t = (1 - \mathbf{h}_t^2) \odot \partial L/\partial \mathbf{h}_t$, $\partial L/\partial \mathbf{W} = \sum_t \boldsymbol\gamma_t \mathbf{h}_{t-1}^\top$. Es la regla de los pesos compartidos, igual que en una convolución que usa el mismo filtro en cada posición.
+- id: u06-p28
+  tipo: numerica
+  enunciado: |
+    En una celda LSTM, una entrada de la celda vale $c_{t-1} = 0.6$. En el paso $t$ las compuertas valen $f_t = 0.5$ e $i_t = 0.8$, y el candidato $\tilde c_t = -0.5$. ¿Cuánto vale $c_t$?
+  respuesta: -0.1
+  tolerancia: 0.001
+  explicacion: |
+    $c_t = f_t\, c_{t-1} + i_t\, \tilde c_t = 0.5 \cdot 0.6 + 0.8 \cdot (-0.5) = 0.3 - 0.4 = -0.1$: se borra la mitad de lo que había y se escribe casi todo el candidato.
+- id: u06-p29
+  tipo: opcion
+  enunciado: |
+    ¿Por qué el gradiente puede viajar muchos pasos hacia atrás por la celda de una LSTM y no por el estado de una RNN simple?
+  opciones:
+  - texto: Porque por el camino de la celda, $\partial \mathbf{c}_t/\partial \mathbf{c}_{t-1} = \operatorname{diag}(\mathbf{f}_t)$, sin matriz de pesos ni tanh; si la compuerta de olvido está cerca de 1, el gradiente casi no se atenúa.
+    correcta: true
+  - texto: Porque la LSTM usa recorte de gradiente y la RNN simple no.
+    retro: El recorte evita la explosión, no el desvanecimiento, y se puede usar con cualquier red.
+  - texto: Porque la LSTM tiene cuatro veces más parámetros.
+    retro: Más parámetros no cambian el producto de jacobianas; lo que importa es la forma aditiva de la actualización de la celda.
+  - texto: Porque las compuertas usan la logística, cuya derivada nunca es menor que 1.
+    retro: La derivada de la logística es a lo más 1/4.
+  explicacion: |
+    En la RNN simple cada paso multiplica por $\operatorname{diag}(1 - \mathbf{h}_s^2)\,\mathbf{W}$, y el producto decae o crece exponencialmente. En la celda de la LSTM se multiplica por los valores de la compuerta de olvido, que la red aprende a dejar cerca de 1 donde le conviene recordar.
+- id: u06-p30
+  tipo: vf
+  enunciado: |
+    En un traductor codificador–decodificador **sin atención**, la calidad de la traducción tiende a bajar con la longitud de la oración fuente porque toda la oración se resume en un vector de tamaño fijo.
+  respuesta: true
+  explicacion: |
+    Verdadero. En el traductor del ejemplo 8, sin atención, el BLEU baja de 48.1 (1 a 4 palabras) a 16.5 (13 a 15 palabras); con atención, de 59.8 a 32.3. La atención le da al decodificador un contexto distinto en cada paso, calculado sobre todos los estados del codificador.
+- id: u06-p31
+  tipo: opcion
+  enunciado: |
+    En la autoatención $\operatorname{softmax}(\mathbf{Q}\mathbf{K}^\top/\sqrt{d_k})\mathbf{V}$ sobre una secuencia de $n$ posiciones, ¿qué tamaño tiene la matriz de pesos y qué implica?
+  opciones:
+  - texto: $n \times n$; el costo de calcularla y guardarla crece con el cuadrado de la longitud.
+    correcta: true
+  - texto: $n \times d_k$; el costo crece linealmente con la longitud.
+    retro: '$\mathbf{Q}$ y $\mathbf{K}$ son de $n \times d_k$, pero $\mathbf{Q}\mathbf{K}^\top$ compara cada posición con todas: $n \times n$.'
+  - texto: $d_k \times d_k$; el costo no depende de la longitud.
+    retro: Ése sería $\mathbf{Q}^\top\mathbf{K}$, que mezcla dimensiones y no posiciones.
+  - texto: $n \times 1$; un peso por posición.
+    retro: Cada una de las $n$ posiciones tiene su propia distribución de pesos sobre las $n$ posiciones.
+  explicacion: |
+    El renglón $t$ de la matriz son los pesos $\alpha_{ts}$ de la posición $t$ sobre todas las demás. A cambio del costo $O(n^2)$, cualquier par de posiciones está a un solo paso, y todo se calcula en paralelo.
+- id: u06-p32
+  tipo: numerica
+  enunciado: |
+    Una capa de mezcla de expertos tiene 64 expertos MLP de 50 millones de parámetros cada uno, y el enrutador elige 2 por token. ¿Cuántos millones de parámetros de expertos se **usan** para procesar cada token? (Ignora el enrutador.)
+  respuesta: 100
+  tolerancia: 0
+  explicacion: |
+    Se calculan solo los 2 expertos elegidos: $2 \times 50 = 100$ millones, aunque la capa tenga $64 \times 50 = 3{,}200$ millones. Por eso un modelo como DeepSeek-V3 tiene 671,000 millones de parámetros, pero activa unos 37,000 millones por token.
+- id: u06-p33
+  tipo: opcion
+  enunciado: |
+    En el aprendizaje por refuerzo con recompensas verificables (como en DeepSeek-R1), ¿de dónde sale la recompensa de cada intento del modelo?
+  opciones:
+  - texto: De una comprobación automática, por ejemplo comparar la respuesta final con la correcta o correr las pruebas de un programa.
+    correcta: true
+  - texto: De personas que leen cada razonamiento y lo califican.
+    retro: Eso es RLHF; aquí la gracia es que no hace falta una persona por intento.
+  - texto: De la verosimilitud que el propio modelo le asigna a su respuesta.
+    retro: Eso premiaría la seguridad del modelo, no que acierte.
+  - texto: De copiar razonamientos escritos por expertos.
+    retro: Eso es ajuste supervisado; R1-Zero no recibió ejemplos de razonamiento.
+  explicacion: |
+    Como basta con reconocer la respuesta correcta, se pueden generar millones de intentos y premiar los que aciertan. En GRPO, la ventaja de cada intento es su recompensa menos el promedio de su grupo, dividida entre la desviación estándar.
+- id: u06-p34
+  tipo: vf
+  enunciado: |
+    Escribir una cadena de razonamiento antes de responder le da a un *transformer* más cómputo para la misma pregunta, porque cada token generado es una pasada más por la red.
+  respuesta: true
+  explicacion: |
+    Verdadero. Cada token cuesta un número fijo de bloques. Un problema de varios pasos puede no caber en una sola pasada; al escribir los pasos intermedios, el modelo usa su propio texto como memoria de trabajo.

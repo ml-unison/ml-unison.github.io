@@ -10,6 +10,37 @@ las anteriores, con fecha, computadora, qué se hizo, acuerdos nuevos y pendient
 
 ---
 
+## 2026-11-19 · Linux (`~/Documentos/Cursos/RdP-LCC/`)
+
+La sesión del 2026-11-09 anticipaba una computadora nueva, pero se siguió en esta Linux.
+
+Pedido del profesor: rehacer U6 secuencias (RNN, BPTT y LSTM bien explicadas; seq2seq, atención y
+*Attention is all you need*; una presentación nueva de LLM) y mejorar `u06-04` (activaciones interactivas,
+definición de transferencia, diagramas de R-CNN y YOLO). Decisiones aprobadas: tres presentaciones,
+traductor propio, diagramas redibujados en SVG con crédito, **secuencias primero**.
+
+- `u06-05-recurrentes-lstm` (32 láminas; renombrada desde `u06-05-secuencias-atencion`: el enlace cambia).
+  Diagramas nuevos: RNN plegada/desenrollada y BPTT animados, celda LSTM (adaptada de Olah) resaltada por
+  partes; RNN diminuta «casa» con números y BPTT verificada con autograd; RNN simple entrenada (4.17 contra
+  3.96 de la LSTM); histograma de la compuerta de olvido (113 de 256 unidades con f̄ > 0.9); unidades
+  interpretables de la celda (posición en la línea y en la palabra; el diálogo no aparece en una sola).
+- `u06-06-atencion-transformers` (39 láminas). Libreta nueva `u06-e08-traductor-atencion` (Tatoeba, CC BY;
+  `datos/tatoeba_es_en.tsv.gz`; `rdp.datos` lee `.gz`) y módulo `u06_06.py`: BLEU 34.5 sin atención,
+  48.7 aditiva, 48.5 producto punto; por longitud, sin atención 48.1 → 16.5 (1–4 → 13–15 palabras).
+  La libreta tarda ~13 min en esta CPU (pedía ≤ 10). Atención estilo Luong (consulta con 𝐬ₜ).
+- `u06-07-modelos-lenguaje-grandes` (31 láminas), con una ficha de datos verificada en fuentes primarias
+  (no versionada). Lo de 2026 se presenta como «según los propios laboratorios».
+- Libreta e07: RNN simple, BPTT a mano, «la LSTM por dentro». Quiz u06: p27–p34.
+- **Ojo, reproducibilidad:** esta Linux no reproduce exactas las cifras de `u06-05.json` hechas en la Mac
+  (transformer 3.88 contra 3.90, tabla de cabezas distinta). Se dejaron las claves viejas de la Mac y se
+  agregaron las nuevas de la Linux. Regenerar todo en una sola máquina antes de publicar.
+- Verificado: pytest (138), KaTeX, desbordes de u06-05/06/07, construcción y capturas. Sin commit.
+- Pendiente: revisión del profesor; luego `u06-04`.
+- **Cierre: la siguiente sesión será en la Mac Mini.** Esta Linux tiene 11 años y es muy lenta
+  (la libreta e08 tardó 13 min; el módulo u06_05, 18 min). El profesor pidió **repetir todos los
+  experimentos en la Mac Mini** para que todas las cifras salgan de una sola máquina. Instrucciones
+  paso a paso en `NOTAS.md`, sección 3, punto 1. Se hizo commit y push de `rediseno-2027` (solo vista previa).
+
 ## 2026-11-09 · Linux (`~/Documentos/Cursos/RdP-LCC/`)
 
 - Merge de `rediseno-2027` a `main` (avance directo, `4d94719`) a pedido del profesor: U6 temas 3 y 4

@@ -1,6 +1,6 @@
 # Notas para continuar el trabajo con Claude Code
 
-Última actualización: 2026-11-09. Este archivo está en un **repositorio público**: aquí no van
+Última actualización: 2026-11-19. Este archivo está en un **repositorio público**: aquí no van
 soluciones, enunciados de exámenes ni tokens. Lo privado vive en `ml-unison/soluciones`.
 
 Al empezar una sesión en otra computadora, pídele a Claude: *«Lee `.claude/NOTAS.md` y
@@ -50,7 +50,7 @@ node herramientas/construir.mjs        # todo a _construccion/
   El profesor ya da clase con él (semestre **2026-2**).
 - `main` y `rediseno-2027` están al mismo commit. Todo está publicado (U6 temas 3 y 4 desde el 2026-11-09).
 - El material viejo (Jekyll) está en la etiqueta `legado-2026`.
-- Las 8 unidades están producidas: 27 presentaciones, libretas de ejemplo, 8 laboratorios
+- Las 8 unidades están producidas: 29 presentaciones (con las de la U6 de 2026-11-19), libretas de ejemplo, 8 laboratorios
   autocalificados (otter-grader) y 8 bancos de quiz.
 - **Fase actual: revisión tema por tema**, según cómo va la clase y lo que necesitan los alumnos.
   Ya revisados a fondo:
@@ -65,20 +65,50 @@ node herramientas/construir.mjs        # todo a _construccion/
     EfficientNet) y `u06-04-transferencia-deteccion` (qué ve cada capa, última capa contra ajuste fino,
     detección de R-CNN a YOLO26). Secuencias pasó a `u06-05` (libreta `e07`). Libretas nuevas e04
     transferencia, e05 detección y e06 ajuste fino de YOLO con Global Wheat (solo Colab con GPU).
+  - Secuencias dividida en tres (2026-11-19, en `rediseno-2027`, **sin commit, en revisión**):
+    `u06-05-recurrentes-lstm` (RNN desenrollada, BPTT con números, LSTM compuerta por compuerta, qué guarda
+    la celda, GRU), `u06-06-atencion-transformers` (traductor español→inglés con libreta nueva `e08` y
+    datos de Tatoeba; seq2seq, cuello de botella, Bahdanau, QKV, *Attention is all you need*, transformer
+    del Quijote) y `u06-07-modelos-lenguaje-grandes` (escala, RLHF, razonamiento, RL con recompensas
+    verificables, automejora, mezcla de expertos, agentes, «¿loro estocástico?»). Quiz u06 p27–p34.
 - **Examen intermedio 2026-2** (privado, `../soluciones/examenes/intermedio-2026-2/`): los 4 exámenes
   (A–D, dos problemas cada uno) están redactados, con material verificado y notas para calificar en su
   `README.md`. Falta confirmar con el profesor la versión final y cuándo se aplica en Teams.
 
 ## 3. Qué falta / siguientes pasos
 
-1. U6 temas 3 y 4 ya publicados. Pendiente: correr en Colab con GPU
+1. **Al llegar a la Mac Mini: repetir los experimentos de la U6 (secuencias) ahí.** Las cifras de
+   `u06-05.json` mezclan la Mac (claves viejas) y la Linux (claves nuevas), y la Linux no reproduce
+   exacto lo de la Mac. Todo debe salir de la Mac Mini. Pasos:
+   1. `git pull` en `rediseno-2027`; `uv sync --group dev`; `npm install` (descartar `package-lock.json`
+      si solo agrega `engines`). Si la Mac Mini es una computadora nueva, sección 1 y anotarla aquí.
+   2. `uv run python herramientas/datos_presentaciones.py u06_05` (Quijote: n-gramas, RNN simple, LSTM,
+      transformer, RNN diminuta, LSTM por dentro) y `... u06_06` (traductor; ejecuta la libreta e08).
+   3. Ejecutar completas las libretas `u06-e07` y `u06-e08` y actualizar las cifras escritas en su texto.
+      Con la Mac rápida se puede probar e08 con más épocas si mejora claramente el BLEU (hoy 2 épocas).
+   4. Comparar el JSON nuevo con el viejo (`git diff --stat`, y un script que imprima las cifras) y
+      **ajustar los textos que citan cifras**:
+      - `u06-05-recurrentes-lstm.md`: RNN simple (4.17, 111,964; gradiente 6.5e-6 / 3e-11 / 1e-22),
+        recorte (0.13; 2 de 1,200), compuertas (113 de 256), autopista (1.5e-5), tabla de resultados.
+      - `components/LSTMUnidades.vue`: **los índices de unidades están fijos** (`orden = [196, 122, 207, 69]`);
+        tomar los nuevos de `lstm_dentro.unidades` y revisar las correlaciones citadas (r = 0.22 del diálogo).
+      - `u06-06-atencion-transformers.md`: BLEU del traductor (34.5 / 48.7 / 48.5, por longitud, parámetros),
+        transformer del Quijote (3.90; 2.8e-3; «casi 200 veces»), **tabla de cabezas** (hoy a mano en el
+        .md: en la Linux cambió cuál cabeza mira inicios de palabra y saltos de línea), sorpresa por letra
+        (6.2 bits, 29 bits, 2.1 bits), notas de la temperatura y de AtencionFila.
+      - `quizzes/banco/u06.yml`: p30 cita el BLEU por longitud.
+   5. `node herramientas/revisar_katex.mjs u06`, `uv run --with playwright python herramientas/revisar_desborde.py u06`,
+      capturas, `uv run pytest -q`, `node herramientas/construir.mjs`.
+   6. Revisión del profesor de `u06-05`, `u06-06` y `u06-07`; después, `u06-04` (lámina 4 interactiva,
+      definición de transferencia, R-CNN/Fast/Faster con diagramas, YOLO de v1 a YOLO26), ya planeado.
+2. U6 temas 3 y 4 ya publicados. Pendiente: correr en Colab con GPU
    `u06-e06-yolo-trigo` y subir su `resultados_yolo_trigo.json` si se quieren sus cifras en la lámina
    del trigo. Las fotos de `datos/fotos/` y `rdp.datos.archivo` ya están en `main`, así que Colab las encuentra.
-2. Seguir revisando los temas que el profesor indique (la clase va por la U6). Cada revisión: libreta,
+3. Seguir revisando los temas que el profesor indique (la clase va por la U6). Cada revisión: libreta,
    módulo de datos de láminas, presentación, laboratorio y quiz si aplica, con cifras que coincidan.
-3. Intermedio: revisión final con el profesor, compilar PDFs y aplicarlo en Teams.
-4. Proyecto (competencias de Kaggle): entrega única **30/11/2026** y después citas para la defensa oral.
-5. `refs/` (lista de cursos de DataCamp) está sin versionar; su contenido ya está en
+4. Intermedio: revisión final con el profesor, compilar PDFs y aplicarlo en Teams.
+5. Proyecto (competencias de Kaggle): entrega única **30/11/2026** y después citas para la defensa oral.
+6. `refs/` (lista de cursos de DataCamp) está sin versionar; su contenido ya está en
    `sitio/src/datos/datacamp.ts`. Preguntar al profesor si se borra o se versiona.
 
 

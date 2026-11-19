@@ -2,7 +2,8 @@
 
 Reproduce, con el mismo código y las mismas semillas, los cálculos de la libreta
 unidades/06-redes-neuronales/ejemplos/u06-e07-secuencias-atencion.py: n-gramas,
-LSTM y transformer de caracteres sobre el Quijote. Tarda unos 3 minutos en CPU.
+RNN simple, LSTM y transformer de caracteres sobre el Quijote; BPTT en una RNN diminuta y
+las compuertas de la LSTM por dentro. Tarda unos 5 minutos en CPU.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ CONTEXTO_MIN = 64
 B = 32
 CALENTAMIENTO = 50
 RECORTE = 1.0
+TASA_RNN = 0.01      # tasa de la RNN simple (0.002: 4.72; 0.005: 4.30; 0.01: 4.17; 0.02 peor que 0.01 en toda la curva)
 
 
 def datos() -> dict:
@@ -194,6 +196,45 @@ def datos() -> dict:
 
     g_ini, g_ent = gradiente_por_distancia(lstm_inicial), gradiente_por_distancia(lstm)
 
+    # ===== RNN simple entrenada (sección 4): mismo entrenamiento y pasos que la LSTM
+    class RNNLenguaje(nn.Module):
+        def __init__(self, V, d=64, m=256):
+            super().__init__()
+            self.encaje = nn.Embedding(V, d)
+            self.rnn = nn.RNN(d, m, nonlinearity="tanh", batch_first=True)
+            self.salida = nn.Linear(m, V)
+
+        def desde_encajes(self, e):
+            h, _ = self.rnn(e)
+            return self.salida(h)
+
+        def forward(self, x):
+            return self.desde_encajes(self.encaje(x))
+
+    torch.manual_seed(SEMILLA)
+    rnn = RNNLenguaje(V).to(dispositivo)
+    historia_rnn, _ = entrenar(rnn, 1200, tasa=TASA_RNN)
+    pp_rnn = evaluar(rnn)
+    g_rnn = gradiente_por_distancia(rnn)
+    n_param = lambda m: sum(p.numel() for p in m.parameters())
+    out["rnn_simple"] = {"param": n_param(rnn), "ppl": round(pp_rnn, 2), "tasa": TASA_RNN,
+                         "curva": {"paso": historia_rnn[:, 0].astype(int).tolist(), "va": r(historia_rnn[:, 2], 3)},
+                         "gradiente": log_relativa(g_rnn)}
+    out["comparacion_rnn"] = [
+        {"modelo": "uniforme", "param": 0, "ppl": float(V)},
+        {"modelo": "unigrama", "param": V, "ppl": round(pp_uni, 2)},
+        {"modelo": "bigrama (Laplace)", "param": V * V, "ppl": round(pp_bigrama, 2)},
+        {"modelo": "5-grama (α = 0.01)", "param": len(mejor.gramas), "ppl": round(pp_ngrama, 2)},
+        {"modelo": "RNN simple", "param": n_param(rnn), "ppl": round(pp_rnn, 2)},
+        {"modelo": "LSTM", "param": n_param(lstm), "ppl": round(pp_lstm, 2)},
+    ]
+
+    # ===== BPTT a mano en una RNN diminuta (sección 4)
+    out["rnn_juguete"] = rnn_juguete(torch, F)
+
+    # ===== la LSTM por dentro (sección 5)
+    out["lstm_dentro"] = lstm_dentro(torch, texto, corte, ids, ids_va, inicios_va, datos_va, lstm, lstm_inicial)
+
     # ===== escala √d_k (sección 6)
     gen = torch.Generator().manual_seed(SEMILLA)
     escala = {"dk": [4, 16, 64, 256, 1024], "max_sin": [], "max_con": [], "jac_sin": [], "jac_con": [], "de_sin": []}
@@ -349,6 +390,161 @@ def datos() -> dict:
     out["perfil"] = perfil
     out["frac_saltos"] = round(float(np.mean(ids_va == a_indice["\n"])), 3)
     return out
+
+
+def rnn_juguete(torch, F) -> dict:
+    """BPTT a mano en la RNN diminuta de la libreta (sección 4), verificada con autograd."""
+    letras = ["a", "c", "s"]
+    palabra = "casa"
+    W = torch.tensor([[0.5, -1.0], [1.0, 0.5]])
+    U = torch.tensor([[1.0, -1.0, 0.0], [0.0, 1.0, -1.0]])
+    A = torch.tensor([[1.0, 1.0], [-1.0, 0.0], [0.0, -1.0]])
+    entradas = [letras.index(c) for c in palabra[:-1]]
+    objetivos = [letras.index(c) for c in palabra[1:]]
+    Tj = len(entradas)
+    W_paso = [W.clone().requires_grad_(True) for _ in range(Tj)]
+    U_paso = [U.clone().requires_grad_(True) for _ in range(Tj)]
+    h, hs, ps, ls = torch.zeros(2), [], [], []
+    for t in range(Tj):
+        e = F.one_hot(torch.tensor(entradas[t]), 3).float()
+        h = torch.tanh(W_paso[t] @ h + U_paso[t] @ e)
+        h.retain_grad()
+        p = torch.softmax(A @ h, dim=0)
+        hs.append(h); ps.append(p); ls.append(-torch.log(p[objetivos[t]]))
+    L = sum(ls) / Tj
+    L.backward()
+    with torch.no_grad():
+        propia, sig, dh, delta = [None] * Tj, [None] * Tj, [None] * Tj, [None] * Tj
+        for t in reversed(range(Tj)):
+            y = F.one_hot(torch.tensor(objetivos[t]), 3).float()
+            propia[t] = A.T @ (ps[t] - y) / Tj
+            sig[t] = W.T @ delta[t + 1] if t + 1 < Tj else torch.zeros(2)
+            dh[t] = propia[t] + sig[t]
+            delta[t] = (1 - hs[t] ** 2) * dh[t]
+        h_ant = [torch.zeros(2)] + [v.detach() for v in hs[:-1]]
+        cW = [torch.outer(delta[t], h_ant[t]) for t in range(Tj)]
+        cU = [torch.outer(delta[t], F.one_hot(torch.tensor(entradas[t]), 3).float()) for t in range(Tj)]
+    dif = max([(dh[t] - hs[t].grad).abs().max().item() for t in range(Tj)]
+              + [(cW[t] - W_paso[t].grad).abs().max().item() for t in range(Tj)]
+              + [(cU[t] - U_paso[t].grad).abs().max().item() for t in range(Tj)])
+    assert dif < 1e-6, dif
+
+    def q(v, d=4):
+        return (np.round(v.detach().double().numpy(), d) + 0.0).tolist()
+
+    return {"letras": letras, "palabra": palabra, "W": q(W, 1), "U": q(U, 1), "A": q(A, 1),
+            "b_h": [0.0, 0.0], "b_y": [0.0, 0.0, 0.0],
+            "entradas": list(palabra[:-1]), "objetivos": list(palabra[1:]),
+            "h": [q(v, 3) for v in hs], "p": [q(v, 3) for v in ps], "l": [round(v.item(), 3) for v in ls],
+            "L": round(L.item(), 3),
+            "dL_dh": {"propia": [q(v) for v in propia], "siguiente": [q(v) for v in sig], "total": [q(v) for v in dh]},
+            "delta": [q(v) for v in delta],
+            "contrib_W": [q(v) for v in cW], "dL_dW": q(sum(cW)),
+            "contrib_U": [q(v) for v in cU], "dL_dU": q(sum(cU)),
+            "dif_autograd": float(f"{dif:.1e}")}
+
+
+FRASE_LSTM = ("negligencia.\n\n— Hay mucho que decir en eso —dijo Sancho—. Durmamos, por ahora, entrambos,\n"
+              "y después, Dios dijo lo que será. Sepa vuestra merced que esto de azotarse")
+N_VENTANAS_DENTRO = 400
+
+
+def propiedades_texto(s: str) -> dict:
+    """Propiedades de cada posición de la cadena s (calculadas mirando solo hacia atrás)."""
+    n = len(s)
+    prop = {k: np.zeros(n) for k in ["posición en la línea", "dentro de un inciso", "hablando",
+                                     "dentro de una palabra", "inicio de palabra", "posición en la palabra"]}
+    columna = rayas = en_palabra = 0
+    for k, ch in enumerate(s):
+        if ch == "\n" and k > 0 and s[k - 1] == "\n":
+            rayas = 0
+        columna = 0 if ch == "\n" else columna + 1
+        rayas += ch == "—"
+        en_palabra = en_palabra + 1 if ch.isalpha() else 0
+        prop["posición en la línea"][k] = columna
+        prop["dentro de un inciso"][k] = rayas >= 2 and rayas % 2 == 0
+        prop["hablando"][k] = rayas % 2 == 1
+        prop["dentro de una palabra"][k] = en_palabra > 0
+        prop["inicio de palabra"][k] = en_palabra == 1
+        prop["posición en la palabra"][k] = en_palabra
+    return prop
+
+
+def lstm_dentro(torch, texto, corte, ids, ids_va, inicios_va, datos_va, lstm, lstm_inicial) -> dict:
+    """Compuertas de la LSTM recalculadas a mano: unidades interpretables y compuerta de olvido (sección 5)."""
+
+    @torch.no_grad()
+    def lstm_a_mano(modelo, x):
+        capa = modelo.lstm
+        m = capa.hidden_size
+        U_todas, W_todas = capa.weight_ih_l0, capa.weight_hh_l0     # renglones: entrada, olvido, candidato, salida
+        b_todas = capa.bias_ih_l0 + capa.bias_hh_l0
+        e = modelo.encaje(x)
+        h = torch.zeros(x.shape[0], m)
+        c = torch.zeros(x.shape[0], m)
+        pasos = {k: [] for k in ["f", "i", "o", "c̃", "c", "h"]}
+        for t in range(x.shape[1]):
+            z_i, z_f, z_c, z_o = (e[:, t] @ U_todas.T + h @ W_todas.T + b_todas).split(m, dim=-1)
+            f, i, o, c_tilde = torch.sigmoid(z_f), torch.sigmoid(z_i), torch.sigmoid(z_o), torch.tanh(z_c)
+            c = f * c + i * c_tilde
+            h = o * torch.tanh(c)
+            for k, valor in zip(pasos, (f, i, o, c_tilde, c, h)):
+                pasos[k].append(valor)
+        return {k: torch.stack(v, dim=1).cpu().numpy() for k, v in pasos.items()}
+
+    # verificación contra nn.LSTM
+    x = torch.stack([datos_va[j:j + T] for j in inicios_va[:8]])
+    a_mano = lstm_a_mano(lstm, x)
+    with torch.no_grad():
+        h_pt, (_, c_pt) = lstm.lstm(lstm.encaje(x))
+    dif = max(float(np.abs(a_mano["h"] - h_pt.numpy()).max()), float(np.abs(a_mano["c"][:, -1] - c_pt[0].numpy()).max()))
+    assert dif < 1e-3, dif
+
+    ventanas = inicios_va[:N_VENTANAS_DENTRO]
+    G_ent = lstm_a_mano(lstm, torch.stack([datos_va[j:j + T] for j in ventanas]))
+    G_ini = lstm_a_mano(lstm_inicial, torch.stack([datos_va[j:j + T] for j in ventanas]))
+    posiciones = (ventanas[:, None] + np.arange(T - CONTEXTO_MIN, T)).ravel()
+
+    def calificadas(G, k):
+        return G[k][:, -CONTEXTO_MIN:].reshape(-1, G[k].shape[-1])
+
+    def correlaciones(Z, a):
+        Z, a = Z - Z.mean(0), a - a.mean()
+        return (Z * a[:, None]).sum(0) / np.sqrt((Z ** 2).sum(0) * (a ** 2).sum())
+
+    propiedades = propiedades_texto(texto[corte:])
+    tabla = []
+    mejor = {}
+    for nombre, a in propiedades.items():
+        for parte in ["c", "f"]:
+            rr = correlaciones(calificadas(G_ent, parte), a[posiciones])
+            j = int(np.nanargmax(np.abs(rr)))
+            mejor[(nombre, parte)] = (j, float(rr[j]))
+            tabla.append({"que": nombre, "parte": parte, "indice": j, "corr": round(float(rr[j]), 3),
+                          "segunda": round(float(np.sort(np.abs(rr))[-2]), 3)})
+
+    i0 = texto.index(FRASE_LSTM, corte)
+    G_frase = lstm_a_mano(lstm, torch.from_numpy(ids[i0 - CONTEXTO_MIN:i0 + len(FRASE_LSTM)])[None])
+    G_frase = {k: v[0, -len(FRASE_LSTM):] for k, v in G_frase.items()}
+    unidades = []
+    for nombre, parte in [("posición en la línea", "c"), ("dentro de un inciso", "c"), ("posición en la palabra", "c"),
+                          ("inicio de palabra", "f")]:
+        j, corr = mejor[(nombre, parte)]
+        unidades.append({"indice": j, "que": nombre, "parte": parte, "corr": round(corr, 3),
+                         "p2_p98": r(np.percentile(calificadas(G_ent, parte)[:, j], [2, 98]), 3),
+                         **{k: r(G_frase[k][:, j], 3) for k in ["f", "i", "o", "c", "h"]}})
+
+    f_ini = calificadas(G_ini, "f").mean(0)
+    f_ent = calificadas(G_ent, "f").mean(0)
+    bordes = np.linspace(0, 1, 21)
+    return {"frase": FRASE_LSTM, "inicio_contexto": CONTEXTO_MIN, "n_posiciones": len(posiciones), "dif_nn_lstm": float(f"{dif:.1e}"),
+            "unidades": unidades, "tabla": tabla,
+            "hist_olvido": {"bordes": r(bordes, 2), "ini": np.histogram(f_ini, bordes)[0].tolist(),
+                            "ent": np.histogram(f_ent, bordes)[0].tolist()},
+            "n_f09": {"ini": int(np.sum(f_ini > 0.9)), "ent": int(np.sum(f_ent > 0.9))},
+            "f_medio": {"ini": r(f_ini, 3), "ent": r(f_ent, 3)},
+            "rango_ini": [round(float(f_ini.min()), 3), round(float(f_ini.max()), 3)],
+            "mediana_ent": round(float(np.median(f_ent)), 3)}
 
 
 if __name__ == "__main__":

@@ -1,16 +1,18 @@
 <script setup lang="ts">
 // Norma del gradiente de la pérdida de la última letra respecto del encaje de cada letra anterior
 // (relativa a la de la propia posición, escala log), promedio de 64 ventanas de validación.
+// 'rnn_simple' viene de la clave rnn_simple (herramientas/laminas/u06_05.py).
 import { computed } from 'vue'
 import { scaleLinear } from 'd3-scale'
 import { line } from 'd3-shape'
 import datos from '../datos/u06-05.json'
-const G = (datos as any).gradiente
+const G = { ...(datos as any).gradiente, rnn_simple: (datos as any).rnn_simple.gradiente }
 const props = withDefaults(defineProps<{ series?: string[] }>(), { series: () => ['lstm_ini', 'lstm'] })
 const info: Record<string, { c: string, t: string, en: number }> = {
   lstm_ini: { c: '#6B7385', t: 'LSTM sin entrenar', en: 38 },
   lstm: { c: '#24398A', t: 'LSTM entrenada', en: 70 },
   tf: { c: '#D5433C', t: 'transformer entrenado', en: 70 },
+  rnn_simple: { c: '#C9971C', t: 'RNN simple entrenada', en: 62 },
 }
 const W = 620, H = 400, m = { l: 70, r: 20, t: 34, b: 70 }
 const x = scaleLinear().domain([0, 127]).range([m.l, W - m.r])

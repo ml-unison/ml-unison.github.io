@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import io
 import os
 import urllib.request
@@ -15,6 +16,8 @@ RAMA = os.environ.get("RDP_RAMA", "main")
 
 _LECTORES = {
     ".csv": pd.read_csv,
+    # texto separado por tabuladores, sin comillas especiales (las comillas son parte del texto)
+    ".tsv": lambda f, **kw: pd.read_csv(f, **({"sep": "\t", "quoting": csv.QUOTE_NONE, "keep_default_na": False} | kw)),
     ".txt": lambda f, **kw: pd.read_csv(f, **({"sep": ","} | kw)),
     ".xlsx": pd.read_excel,
     ".parquet": pd.read_parquet,
@@ -39,15 +42,25 @@ def _local(archivo: str) -> Path | None:
     return None
 
 
+def _lector(archivo: str):
+    """Lector según la extensión; 'x.tsv.gz' se lee como 'x.tsv' comprimido con gzip."""
+    sufijos = Path(archivo).suffixes
+    if sufijos and sufijos[-1] == ".gz":
+        lector = _LECTORES[sufijos[-2]]
+        return lambda f, **kw: lector(f, **({"compression": "gzip"} | kw))
+    return _LECTORES[sufijos[-1]]
+
+
 def cargar(nombre: str, rama: str | None = None, **kwargs) -> pd.DataFrame:
     """Carga datos/<nombre> (con o sin extensión) como DataFrame.
 
     Si la libreta corre dentro de una copia del repositorio usa el archivo
-    local; si no (Colab), lo descarga de GitHub.
+    local; si no (Colab), lo descarga de GitHub. Acepta archivos comprimidos
+    con gzip, como 'tatoeba_es_en.tsv.gz'.
     """
     candidatos = [nombre] if Path(nombre).suffix else [nombre + ext for ext in _LECTORES]
     for archivo in candidatos:
-        lector = _LECTORES[Path(archivo).suffix]
+        lector = _lector(archivo)
         local = _local(archivo)
         if local is not None:
             return lector(local, **kwargs)

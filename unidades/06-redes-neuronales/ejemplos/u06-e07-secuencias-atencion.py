@@ -57,7 +57,7 @@ AZUL, ROJO, DORADO_OSC, GRIS = rdp.estilo.AZUL, rdp.estilo.ROJO, rdp.estilo.DORA
 TINTA, TENUE = rdp.estilo.TINTA, rdp.estilo.TENUE
 
 # La verificación automática del repositorio usa menos pasos de entrenamiento (RDP_RAPIDO=1);
-# las cifras del texto son las de la ejecución normal (unos 3 minutos en CPU, segundos con GPU).
+# las cifras del texto son las de la ejecución normal (unos 10 a 15 minutos en CPU, uno o dos con GPU).
 RAPIDO = os.environ.get("RDP_RAPIDO") == "1"
 dispositivo = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 torch.manual_seed(SEMILLA)
@@ -86,7 +86,7 @@ print(f"entrenamiento: {len(ids_tr):,}   validación: {len(ids_va):,}")
 print("\nInicio de la validación:\n" + texto[corte:corte + 250])
 
 # %% [markdown]
-# **Qué letras se califican.** Todos los modelos de la libreta se evalúan **en las mismas letras de validación**: las que tienen al menos 64 caracteres de contexto dentro de la parte de validación. Es casi todo el 10 %; la razón de exigir ese contexto se verá en la sección 5.
+# **Qué letras se califican.** Todos los modelos de la libreta se evalúan **en las mismas letras de validación**: las que tienen al menos 64 caracteres de contexto dentro de la parte de validación. Es casi todo el 10 %; la razón de exigir ese contexto se verá en la sección 4.
 
 # %%
 T = 128          # longitud de contexto de las redes
@@ -279,23 +279,108 @@ print(f"bigrama (α = 1): {pp_bigrama:.2f}   5-grama (α = 0.01): {pp_ngrama:.2f
 #
 # Una **red recurrente** (RNN) lee el texto letra por letra y mantiene un **estado oculto** $\mathbf{h}_t \in \mathbb{R}^m$ que resume lo leído:
 #
-# $$\mathbf{h}_t = \tanh\big(W\mathbf{h}_{t-1} + U\mathbf{e}_{x_t} + \mathbf{b}\big), \qquad P(x_{t+1} \mid x_{\le t}) = \operatorname{softmax}(A\mathbf{h}_t + \mathbf{c}),$$
+# $$\mathbf{h}_t = \tanh\big(\mathbf{W}\mathbf{h}_{t-1} + \mathbf{U}\mathbf{e}_{x_t} + \mathbf{b}_h\big), \qquad P(x_{t+1} \mid x_{\le t}) = \operatorname{softmax}(\mathbf{A}\mathbf{h}_t + \mathbf{b}_y),$$
 #
-# donde $\mathbf{e}_{x_t}$ es el **encaje** (*embedding*) aprendido de la letra $x_t$: una fila de una matriz de $V \times d$, que es lo mismo que multiplicar el vector *one-hot* de la letra por esa matriz. Las mismas matrices $W, U, A$ se usan en **todas** las posiciones: el número de parámetros no depende de la longitud del texto, igual que una convolución comparte su filtro en todas las posiciones de una imagen.
+# donde $\mathbf{e}_{x_t}$ es el **encaje** (*embedding*) aprendido de la letra $x_t$: una fila de una matriz de $V \times d$, que es lo mismo que multiplicar el vector *one-hot* de la letra por esa matriz. Las mismas matrices $\mathbf{W}, \mathbf{U}, \mathbf{A}$ se usan en **todas** las posiciones: el número de parámetros no depende de la longitud del texto, igual que una convolución comparte su filtro en todas las posiciones de una imagen.
 #
-# ### Retropropagación en el tiempo y el producto de jacobianas
+# ### Retropropagación en el tiempo
 #
-# Para entrenar se «desenrolla» la red sobre una ventana de $T$ letras y se aplica la retropropagación al grafo resultante, que es una red profunda de $T$ capas con pesos compartidos (*backpropagation through time*). El gradiente de la pérdida en la posición $T$ respecto del estado en una posición anterior $t$ es, por la regla de la cadena,
+# Para entrenar se «desenrolla» la red sobre una ventana de $T$ letras y se aplica la retropropagación al grafo resultante, que es una red profunda de $T$ capas con pesos compartidos (*backpropagation through time*, BPTT). La pérdida de la ventana es el promedio $L = \frac{1}{T}\sum_t \ell_t$ de las pérdidas $\ell_t = -\ln P(x_{t+1} \mid x_{\le t})$ de cada paso. Dos cosas la distinguen de la retropropagación en una red de capas:
 #
-# $$\frac{\partial \mathbf{h}_T}{\partial \mathbf{h}_t} = \prod_{s=t+1}^{T} \frac{\partial \mathbf{h}_s}{\partial \mathbf{h}_{s-1}} = \prod_{s=t+1}^{T} D_s W, \qquad D_s = \operatorname{diag}\big(1 - \mathbf{h}_s^2\big).$$
+# 1. **Al estado $\mathbf{h}_t$ le llega gradiente por dos caminos**: el de su propia pérdida $\ell_t$ (a través de la salida) y el del paso siguiente (a través de $\mathbf{h}_{t+1}$, que depende de $\mathbf{h}_t$). Con $\boldsymbol\delta_t = (1 - \mathbf{h}_t^2) \odot \partial L/\partial\mathbf{h}_t$ el gradiente antes de la $\tanh$ del paso $t$ y $\mathbf{y}_t$ el *one-hot* de la letra correcta,
 #
-# Como $0 < 1 - h^2 \le 1$, cada factor tiene norma a lo más $\|W\|_2 = \sigma_{\max}(W)$, y entonces
+# $$\frac{\partial L}{\partial \mathbf{h}_t} = \underbrace{\tfrac{1}{T}\mathbf{A}^\top(\mathbf{p}_t - \mathbf{y}_t)}_{\text{de su propia pérdida}} + \underbrace{\mathbf{W}^\top\boldsymbol\delta_{t+1}}_{\text{del paso siguiente}} .$$
 #
-# $$\Big\|\frac{\partial \mathbf{h}_T}{\partial \mathbf{h}_t}\Big\|_2 \le \sigma_{\max}(W)^{\,T-t}.$$
+# 2. **Como $\mathbf{W}$ se usa en todos los pasos, su gradiente es la suma de las contribuciones de cada paso**: $\partial L/\partial\mathbf{W} = \sum_t \boldsymbol\delta_t\,\mathbf{h}_{t-1}^\top$ (y $\partial L/\partial\mathbf{U} = \sum_t \boldsymbol\delta_t\,\mathbf{e}_{x_t}^\top$).
 #
-# Si $\sigma_{\max}(W) < 1$, la influencia de una letra sobre el gradiente **decae exponencialmente** con la distancia: el gradiente se **desvanece** y la red no aprende dependencias largas. Si los valores singulares de $W$ son mayores que 1 (y las $\tanh$ no están saturadas), el producto puede **explotar**. Es el mismo fenómeno que con las redes muy profundas de la libreta 1, agravado porque aquí se multiplica **la misma** matriz una y otra vez.
+# ### BPTT a mano en una RNN diminuta, verificada con autograd
 #
-# Veámoslo en una RNN de 256 unidades con $W = \rho\, Q$, donde $Q$ es ortogonal (todos sus valores singulares son 1, así que todos los de $W$ valen $\rho$), con entradas al azar:
+# Para ver los números, una RNN de juguete: vocabulario de tres letras (a, c, s), encaje *one-hot* ($\mathbf{e}_{x_t}$ es la columna correspondiente de la identidad), estado de dimensión 2, sesgos $\mathbf{b}_h = \mathbf{b}_y = \mathbf{0}$ y pesos redondos escogidos a mano. Le damos la palabra «casa»: lee «c», «a», «s» y en cada paso debe predecir la letra siguiente («a», «s», «a»). Para obtener de autograd la contribución de cada paso al gradiente de $\mathbf{W}$, usamos en cada paso una **copia** distinta de $\mathbf{W}$ (todas con el mismo valor): el gradiente de cada copia es la contribución de su paso.
+
+# %%
+letras_j = ["a", "c", "s"]                                       # vocabulario diminuto
+palabra_j = "casa"
+W_j = torch.tensor([[0.5, -1.0], [1.0, 0.5]])                    # estado → estado (2 × 2)
+U_j = torch.tensor([[1.0, -1.0, 0.0], [0.0, 1.0, -1.0]])         # letra one-hot → estado (2 × 3), columnas a, c, s
+A_j = torch.tensor([[1.0, 1.0], [-1.0, 0.0], [0.0, -1.0]])       # estado → logits (3 × 2), renglones a, c, s
+entradas_j = [letras_j.index(c) for c in palabra_j[:-1]]         # c, a, s
+objetivos_j = [letras_j.index(c) for c in palabra_j[1:]]         # a, s, a
+T_j = len(entradas_j)
+
+W_paso = [W_j.clone().requires_grad_(True) for _ in range(T_j)]  # una copia de W y de U por paso
+U_paso = [U_j.clone().requires_grad_(True) for _ in range(T_j)]
+h, h_j, p_j, l_j = torch.zeros(2), [], [], []
+for t in range(T_j):
+    e = F.one_hot(torch.tensor(entradas_j[t]), 3).float()
+    h = torch.tanh(W_paso[t] @ h + U_paso[t] @ e)
+    h.retain_grad()                                              # para leer ∂L/∂h_t después
+    p = torch.softmax(A_j @ h, dim=0)
+    h_j.append(h); p_j.append(p); l_j.append(-torch.log(p[objetivos_j[t]]))
+L_j = sum(l_j) / T_j
+L_j.backward()
+
+pd.DataFrame({"lee": list(palabra_j[:-1]), "debe predecir": list(palabra_j[1:]),
+              "h_t": [np.round(v.detach().numpy(), 3) for v in h_j],
+              "p_t (a, c, s)": [np.round(v.detach().numpy(), 3) for v in p_j],
+              "ℓ_t": [round(v.item(), 3) for v in l_j]}, index=pd.Index(range(1, T_j + 1), name="t"))
+
+# %% [markdown]
+# El primer estado es simplemente $\tanh$ de la columna de «c» en $\mathbf{U}$, $\tanh(-1, 1) = (-0.762, 0.762)$, porque $\mathbf{h}_0 = \mathbf{0}$. La red de juguete acierta a medias: tras «ca» le da 0.45 a la «s» correcta ($\ell_2 = 0.80$), pero tras «c» y tras «cas» le da a la «a» solo 0.28 y 0.15. La pérdida promedio es $L = 1.323$.
+#
+# Ahora la retropropagación a mano, de atrás hacia adelante, con las dos fórmulas de arriba, y la comparación con lo que calculó autograd:
+
+# %%
+with torch.no_grad():
+    propia, del_siguiente, dL_dh, delta = [None] * T_j, [None] * T_j, [None] * T_j, [None] * T_j
+    for t in reversed(range(T_j)):                               # t = T, T-1, …, 1
+        y_t = F.one_hot(torch.tensor(objetivos_j[t]), 3).float()
+        propia[t] = A_j.T @ (p_j[t] - y_t) / T_j                  # de su propia pérdida ℓ_t
+        del_siguiente[t] = W_j.T @ delta[t + 1] if t + 1 < T_j else torch.zeros(2)   # del paso t + 1
+        dL_dh[t] = propia[t] + del_siguiente[t]
+        delta[t] = (1 - h_j[t] ** 2) * dL_dh[t]                   # gradiente antes de la tanh
+    h_ant = [torch.zeros(2)] + [v.detach() for v in h_j[:-1]]    # h_{t-1}
+    contrib_W = [torch.outer(delta[t], h_ant[t]) for t in range(T_j)]
+
+# autograd con una sola W compartida, para comparar con la suma
+W_comp = W_j.clone().requires_grad_(True)
+h, perdida = torch.zeros(2), 0.0
+for t in range(T_j):
+    h = torch.tanh(W_comp @ h + U_j[:, entradas_j[t]])
+    perdida = perdida - torch.log_softmax(A_j @ h, 0)[objetivos_j[t]] / T_j
+perdida.backward()
+
+redondea = lambda v: (np.round(v.detach().double().numpy(), 4) + 0.0).tolist()   # + 0.0 quita los −0
+for t in range(T_j):
+    print(f"t = {t + 1}: ∂L/∂h_t = {redondea(propia[t])} (propia) + {redondea(del_siguiente[t])} (del siguiente)"
+          f" = {redondea(dL_dh[t])}   autograd: {redondea(h_j[t].grad)}")
+print()
+for t in range(T_j):
+    print(f"contribución del paso {t + 1} a ∂L/∂W: {redondea(contrib_W[t])}   autograd (copia {t + 1}): {redondea(W_paso[t].grad)}")
+print(f"suma: {redondea(sum(contrib_W))}   autograd con W compartida: {redondea(W_comp.grad)}")
+print("diferencia máxima:", max((sum(contrib_W) - W_comp.grad).abs().max().item(),
+                                *[(dL_dh[t] - h_j[t].grad).abs().max().item() for t in range(T_j)]))
+
+# %% [markdown]
+# Coinciden. Tres observaciones que valen para cualquier RNN:
+#
+# - Al último estado solo le llega gradiente de su propia pérdida; a los anteriores les llega, además, lo que regresa del futuro multiplicado por $\mathbf{W}^\top$ y por las derivadas de las $\tanh$. En $\mathbf{h}_1$ y $\mathbf{h}_2$, la parte que viene del paso siguiente es incluso mayor (en norma) que la de su propia pérdida.
+# - La contribución del paso 1 a $\partial L/\partial\mathbf{W}$ es cero porque $\mathbf{h}_0 = \mathbf{0}$: en ese paso $\mathbf{W}$ no multiplicó nada.
+# - Lo que regresa del paso $t+1$ al $t$ pasa por el factor $\operatorname{diag}(1 - \mathbf{h}_{t+1}^2)\,\mathbf{W}$. Con tres pasos no pasa nada grave; con cien, ese factor se multiplica cien veces. De eso trata lo que sigue.
+#
+# ### El producto de jacobianas
+#
+# El gradiente de la pérdida en la posición $T$ respecto del estado en una posición anterior $t$ es, por la regla de la cadena,
+#
+# $$\frac{\partial \mathbf{h}_T}{\partial \mathbf{h}_t} = \prod_{s=t+1}^{T} \frac{\partial \mathbf{h}_s}{\partial \mathbf{h}_{s-1}} = \prod_{s=t+1}^{T} \mathbf{D}_s \mathbf{W}, \qquad \mathbf{D}_s = \operatorname{diag}\big(1 - \mathbf{h}_s^2\big).$$
+#
+# Como $0 < 1 - h^2 \le 1$, cada factor tiene norma a lo más $\|\mathbf{W}\|_2 = \sigma_{\max}(\mathbf{W})$, y entonces
+#
+# $$\Big\|\frac{\partial \mathbf{h}_T}{\partial \mathbf{h}_t}\Big\|_2 \le \sigma_{\max}(\mathbf{W})^{\,T-t}.$$
+#
+# Si $\sigma_{\max}(\mathbf{W}) < 1$, la influencia de una letra sobre el gradiente **decae exponencialmente** con la distancia: el gradiente se **desvanece** y la red no aprende dependencias largas. Si los valores singulares de $\mathbf{W}$ son mayores que 1 (y las $\tanh$ no están saturadas), el producto puede **explotar**. Es el mismo fenómeno que con las redes muy profundas de la libreta 1, agravado porque aquí se multiplica **la misma** matriz una y otra vez.
+#
+# Veámoslo en una RNN de 256 unidades con $\mathbf{W} = \rho\, \mathbf{Q}$, donde $\mathbf{Q}$ es ortogonal (todos sus valores singulares son 1, así que todos los de $\mathbf{W}$ valen $\rho$), con entradas al azar:
+
 
 # %%
 def norma_jacobiana_rnn(rho, m=256, pasos=100, semilla=SEMILLA):
@@ -329,29 +414,13 @@ ax.set_title("RNN con W = ρQ: el gradiente se desvanece o crece exponencialment
 plt.show()
 
 # %% [markdown]
-# Con $\rho = 0.8$ la norma cae a $10^{-10}$ a 50 letras de distancia y a $10^{-20}$ a 100. Con $\rho = 1$, aunque $W$ no encoge ninguna dirección, las derivadas de $\tanh$ (todas menores que 1) bastan para que caiga a $10^{-6}$ a 50 letras. Con $\rho = 1.5$ se mantiene del orden de 1: el crecimiento por $W$ y la atenuación por las $\tanh$ casi se compensan. Con $\rho = 3$ explota: $10^{6}$ a 50 letras y $10^{13}$ a 100. La franja de valores en la que el gradiente ni muere ni explota es angosta, y además depende de cuánto se saturan las $\tanh$, es decir, de los datos. La RNN simple vive en el filo de la navaja, y en la práctica casi siempre cae del lado del desvanecimiento: aprende bien dependencias de unas cuantas letras y casi nada más lejos.
+# Con $\rho = 0.8$ la norma cae a $10^{-10}$ a 50 letras de distancia y a $10^{-20}$ a 100. Con $\rho = 1$, aunque $\mathbf{W}$ no encoge ninguna dirección, las derivadas de $\tanh$ (todas menores que 1) bastan para que caiga a $10^{-6}$ a 50 letras. Con $\rho = 1.5$ se mantiene del orden de 1: el crecimiento por $\mathbf{W}$ y la atenuación por las $\tanh$ casi se compensan. Con $\rho = 3$ explota: $10^{6}$ a 50 letras y $10^{13}$ a 100. La franja de valores en la que el gradiente ni muere ni explota es angosta, y además depende de cuánto se saturan las $\tanh$, es decir, de los datos. La RNN simple vive en el filo de la navaja, y en la práctica casi siempre cae del lado del desvanecimiento: aprende bien dependencias de unas cuantas letras y casi nada más lejos.
 #
 # **Recorte de gradiente.** Contra la explosión hay un remedio simple y muy usado: si la norma del gradiente completo $\mathbf{g}$ pasa de un umbral $c$, se reescala, $\mathbf{g} \leftarrow \mathbf{g}\cdot\min(1, c/\|\mathbf{g}\|)$. La dirección se conserva y el paso no se dispara. Contra el desvanecimiento no basta con reescalar: hay que cambiar la arquitectura.
 #
-# ## 5. LSTM: una autopista para el gradiente
+# ### La RNN simple, entrenada de verdad
 #
-# La **LSTM** (*long short-term memory*; Hochreiter y Schmidhuber, 1997) agrega una **celda** de memoria $\mathbf{c}_t$ que se actualiza de forma **aditiva**, controlada por tres **compuertas** con valores en $(0, 1)$:
-#
-# $$
-# \begin{aligned}
-# \mathbf{f}_t &= \sigma(W_f\mathbf{h}_{t-1} + U_f\mathbf{e}_{x_t} + \mathbf{b}_f) && \text{(olvido)}\\
-# \mathbf{i}_t &= \sigma(W_i\mathbf{h}_{t-1} + U_i\mathbf{e}_{x_t} + \mathbf{b}_i) && \text{(entrada)}\\
-# \mathbf{o}_t &= \sigma(W_o\mathbf{h}_{t-1} + U_o\mathbf{e}_{x_t} + \mathbf{b}_o) && \text{(salida)}\\
-# \tilde{\mathbf{c}}_t &= \tanh(W_c\mathbf{h}_{t-1} + U_c\mathbf{e}_{x_t} + \mathbf{b}_c) && \text{(candidato)}\\
-# \mathbf{c}_t &= \mathbf{f}_t \odot \mathbf{c}_{t-1} + \mathbf{i}_t \odot \tilde{\mathbf{c}}_t, \qquad \mathbf{h}_t = \mathbf{o}_t \odot \tanh(\mathbf{c}_t).
-# \end{aligned}
-# $$
-#
-# La clave está en la penúltima línea. Si ignoramos la dependencia indirecta a través de $\mathbf{h}_{t-1}$, $\partial\mathbf{c}_t/\partial\mathbf{c}_{t-1} = \operatorname{diag}(\mathbf{f}_t)$: **no hay matriz de pesos ni $\tanh$** en ese camino. Si la red aprende a dejar la compuerta de olvido cerca de 1 en alguna unidad, el gradiente viaja hacia atrás por esa unidad casi sin atenuarse: una «autopista» (la misma idea que las conexiones residuales de la libreta 3: $\partial(\mathbf{x} + F(\mathbf{x}))/\partial\mathbf{x} = I + \cdots$). La red **decide** qué recordar y qué olvidar, y lo aprende de los datos.
-#
-# ### El modelo y el entrenamiento
-#
-# Usamos el `nn.LSTM` de PyTorch con encajes de dimensión 64 y estado de 256. El entrenamiento toma ventanas de $T = 128$ letras en posiciones al azar del texto de entrenamiento; en cada ventana la red predice las 128 letras siguientes a la vez (la entrada desplazada una posición). La pérdida es la entropía cruzada promedio. (Aquí se ve la razón de calificar solo letras con al menos 64 de contexto: la red solo ve lo que hay dentro de su ventana, y una letra del principio de la ventana tendría casi nada de contexto; mediríamos el corte de la ventana, no el modelo.) Usamos AdamW con un calendario de calentamiento corto y coseno (libreta 2), y recorte de gradiente con $c = 1$.
+# Antes de cambiar de arquitectura, entrenemos una RNN simple como la de la fórmula, con el `nn.RNN` de PyTorch ($\tanh$), encajes de dimensión 64 y estado de 256. El entrenamiento toma ventanas de $T = 128$ letras en posiciones al azar del texto de entrenamiento; en cada ventana la red predice las 128 letras siguientes a la vez (la entrada desplazada una posición). La pérdida es la entropía cruzada promedio. (Aquí se ve la razón de calificar solo letras con al menos 64 de contexto: la red solo ve lo que hay dentro de su ventana, y una letra del principio de la ventana tendría casi nada de contexto; mediríamos el corte de la ventana, no el modelo.) Usamos AdamW con un calendario de calentamiento corto y coseno (libreta 2), y recorte de gradiente con $c = 1$. Esta misma función de entrenamiento se usará para todas las redes de la libreta.
 
 # %%
 datos_tr = torch.from_numpy(ids_tr).to(dispositivo)
@@ -405,6 +474,56 @@ def entrenar(modelo, pasos, tasa, cada=100):
     return pd.DataFrame(historia).set_index("paso"), np.array(normas)
 
 
+# %%
+class RNNLenguaje(nn.Module):
+    def __init__(self, V, d=64, m=256):
+        super().__init__()
+        self.encaje = nn.Embedding(V, d)
+        self.rnn = nn.RNN(d, m, nonlinearity="tanh", batch_first=True)
+        self.salida = nn.Linear(m, V)
+
+    def desde_encajes(self, e):                 # e: (B, T, d) encajes de las letras
+        h, _ = self.rnn(e)
+        return self.salida(h)
+
+    def forward(self, x):                       # x: (B, T) índices → (B, T, V) logits
+        return self.desde_encajes(self.encaje(x))
+
+
+PASOS_RNN = 120 if RAPIDO else 1200
+TASA_RNN = 0.01          # probamos 0.002, 0.005, 0.01 y 0.02; ésta fue la mejor
+torch.manual_seed(SEMILLA)
+rnn = RNNLenguaje(V).to(dispositivo)
+print(f"parámetros de la RNN simple: {sum(p.numel() for p in rnn.parameters()):,}")
+historia_rnn, normas_rnn_simple = entrenar(rnn, PASOS_RNN, tasa=TASA_RNN)
+pp_rnn = evaluar(rnn)
+print(f"RNN simple: perplejidad de validación {pp_rnn:.2f}")
+
+# %% [markdown]
+# La RNN simple tiene 111,964 parámetros y llega a una perplejidad de validación de 4.17: con contexto ilimitado (en principio) y un estado que comparte información entre contextos parecidos, ya le gana al mejor 5-grama (4.40), que guarda más conteos (137,848) que ella parámetros. La tasa de aprendizaje importa: con los mismos 1,200 pasos probamos 0.002 (perplejidad de 4.7), 0.005 (4.3), 0.01 y 0.02 (peor que 0.01 en toda la curva); usamos 0.01. ¿Qué tan lejos «ve» esta red? Lo mediremos en la sección 5, junto con la LSTM.
+
+# %% [markdown]
+# ## 5. LSTM: una autopista para el gradiente
+#
+# La **LSTM** (*long short-term memory*; Hochreiter y Schmidhuber, 1997) agrega una **celda** de memoria $\mathbf{c}_t$ que se actualiza de forma **aditiva**, controlada por tres **compuertas** con valores en $(0, 1)$:
+#
+# $$
+# \begin{aligned}
+# \mathbf{f}_t &= \sigma(\mathbf{W}_f\mathbf{h}_{t-1} + \mathbf{U}_f\mathbf{e}_{x_t} + \mathbf{b}_f) && \text{(olvido)}\\
+# \mathbf{i}_t &= \sigma(\mathbf{W}_i\mathbf{h}_{t-1} + \mathbf{U}_i\mathbf{e}_{x_t} + \mathbf{b}_i) && \text{(entrada)}\\
+# \mathbf{o}_t &= \sigma(\mathbf{W}_o\mathbf{h}_{t-1} + \mathbf{U}_o\mathbf{e}_{x_t} + \mathbf{b}_o) && \text{(salida)}\\
+# \tilde{\mathbf{c}}_t &= \tanh(\mathbf{W}_c\mathbf{h}_{t-1} + \mathbf{U}_c\mathbf{e}_{x_t} + \mathbf{b}_c) && \text{(candidato)}\\
+# \mathbf{c}_t &= \mathbf{f}_t \odot \mathbf{c}_{t-1} + \mathbf{i}_t \odot \tilde{\mathbf{c}}_t, \qquad \mathbf{h}_t = \mathbf{o}_t \odot \tanh(\mathbf{c}_t).
+# \end{aligned}
+# $$
+#
+# La clave está en la penúltima línea. Si ignoramos la dependencia indirecta a través de $\mathbf{h}_{t-1}$, $\partial\mathbf{c}_t/\partial\mathbf{c}_{t-1} = \operatorname{diag}(\mathbf{f}_t)$: **no hay matriz de pesos ni $\tanh$** en ese camino. Si la red aprende a dejar la compuerta de olvido cerca de 1 en alguna unidad, el gradiente viaja hacia atrás por esa unidad casi sin atenuarse: una «autopista» (la misma idea que las conexiones residuales de la libreta 3: $\partial(\mathbf{x} + F(\mathbf{x}))/\partial\mathbf{x} = \mathbf{I} + \cdots$). La red **decide** qué recordar y qué olvidar, y lo aprende de los datos.
+#
+# ### El modelo
+#
+# Usamos el `nn.LSTM` de PyTorch con las mismas dimensiones que la RNN simple (encajes de 64, estado de 256), el mismo entrenamiento y el mismo número de pasos. Por cada unidad del estado hay cuatro juegos de pesos (las tres compuertas y el candidato), así que tiene unas cuatro veces más parámetros en la parte recurrente.
+
+# %%
 class LSTMLenguaje(nn.Module):
     def __init__(self, V, d=64, m=256):
         super().__init__()
@@ -449,7 +568,7 @@ print(f"pasos recortados: {np.sum(normas_lstm > RECORTE)} de {len(normas_lstm)};
 # %% [markdown]
 # ### ¿Llega el gradiente lejos?
 #
-# Midamos directamente lo que la teoría predice: tomemos ventanas de validación, la pérdida **de la última letra** y la norma de su gradiente respecto del encaje de cada letra anterior, $\|\partial\ell_T/\partial\mathbf{e}_{x_t}\|$, como función de la distancia $T - t$. Lo comparamos en la LSTM recién inicializada y en la entrenada.
+# Midamos directamente lo que la teoría predice: tomemos ventanas de validación, la pérdida **de la última letra** y la norma de su gradiente respecto del encaje de cada letra anterior, $\|\partial\ell_T/\partial\mathbf{e}_{x_t}\|$, como función de la distancia $T - t$. Lo comparamos en la LSTM recién inicializada, en la entrenada y en la RNN simple entrenada.
 
 # %%
 def gradiente_por_distancia(modelo, n_ventanas=64):
@@ -473,22 +592,186 @@ def relativa(g):
 
 
 g_ini, g_ent = gradiente_por_distancia(lstm_inicial), gradiente_por_distancia(lstm)
+g_rnn = gradiente_por_distancia(rnn)
 fig, ax = plt.subplots(figsize=(10, 4.6))
 ax.plot(relativa(g_ini), color=GRIS)
 ax.plot(relativa(g_ent), color=AZUL)
+ax.plot(relativa(g_rnn), color=DORADO_OSC)
 ax.set_yscale("log")
 ax.text(40, relativa(g_ini)[40] * 30, "LSTM sin entrenar", color=GRIS, fontsize=12)
 ax.text(70, relativa(g_ent)[70] * 8, "LSTM entrenada", color=AZUL, fontsize=12)
+ax.text(62, relativa(g_rnn)[62] * 1e3, "RNN simple entrenada", color=DORADO_OSC, fontsize=12)
 ax.set_xlim(0, T)
 ax.set_xlabel("distancia T − t (letras hacia atrás)")
 ax.set_ylabel("‖∂ℓ_T / ∂e_t‖, relativa a t = T")
 ax.set_title("Cuánto influye cada letra anterior en el gradiente de la última predicción")
 plt.show()
 for d in [10, 30, 60, 120]:
-    print(f"distancia {d:3d}: sin entrenar {g_ini[d] / g_ini[0]:.1e}   entrenada {g_ent[d] / g_ent[0]:.1e}")
+    print(f"distancia {d:3d}: LSTM sin entrenar {g_ini[d] / g_ini[0]:.1e}   LSTM entrenada {g_ent[d] / g_ent[0]:.1e}   "
+          f"RNN simple entrenada {g_rnn[d] / g_rnn[0]:.1e}")
 
 # %% [markdown]
-# Sin entrenar, la compuerta de olvido vale alrededor de $\sigma(0) = 0.5$ y la LSTM se comporta como una RNN con $\rho < 1$: la influencia relativa cae a $10^{-6}$ a 30 letras y a $10^{-12}$ a 60 (a 120 el número es tan pequeño que en punto flotante se vuelve cero). Entrenada, la caída es muy distinta: a 30 letras es $4.5\times10^{-4}$ y luego casi se estabiliza, $4.1\times10^{-4}$ a 60 y $1.5\times10^{-5}$ a 120. La red aprendió a abrir la autopista en algunas unidades. Aun así, cada letra lejana influye miles de veces menos que la última, y su información tiene que llegar «pasando» por todo el estado intermedio. Ésa es la limitación que ataca la atención.
+# Sin entrenar, la compuerta de olvido vale alrededor de $\sigma(0) = 0.5$ y la LSTM se comporta como una RNN con $\rho < 1$: la influencia relativa cae a $10^{-6}$ a 30 letras y a $10^{-12}$ a 60 (a 120 el número es tan pequeño que en punto flotante se vuelve cero). Entrenada, la caída es muy distinta: a 30 letras es $4.5\times10^{-4}$ y luego casi se estabiliza, $4.1\times10^{-4}$ a 60 y $1.5\times10^{-5}$ a 120. La red aprendió a abrir la autopista en algunas unidades. La RNN simple entrenada, en cambio, cae del lado del desvanecimiento, como anunciaba la sección 4: a 10 letras su influencia relativa es parecida a la de la LSTM ($1.9\times10^{-2}$), pero a 30 ya es $6.5\times10^{-6}$, a 60 $2.9\times10^{-11}$ y a 120 $1.5\times10^{-22}$; en la práctica, no aprende nada de lo que pasó hace más de unas decenas de letras. Aun así, en la LSTM cada letra lejana influye miles de veces menos que la última, y su información tiene que llegar «pasando» por todo el estado intermedio. Ésa es la limitación que ataca la atención.
+
+# %% [markdown]
+# ### La LSTM por dentro
+#
+# Las ecuaciones dicen qué *puede* hacer cada compuerta; veamos qué hace la LSTM entrenada. PyTorch guarda los pesos de las cuatro partes apilados por renglones: `weight_ih_l0` contiene $\mathbf{U}_i, \mathbf{U}_f, \mathbf{U}_c, \mathbf{U}_o$, en ese orden (PyTorch llama $\mathbf{g}$ al candidato $\tilde{\mathbf{c}}$), `weight_hh_l0` las $\mathbf{W}$ correspondientes, y los sesgos vienen en dos partes (`bias_ih_l0` y `bias_hh_l0`) que se suman. Recalculemos la LSTM a mano, con las ecuaciones de arriba, y comprobemos que reproducimos lo que calcula `nn.LSTM`:
+
+# %%
+@torch.no_grad()
+def lstm_a_mano(modelo, x):
+    """Las ecuaciones de la LSTM paso a paso sobre x (B, T'): diccionario con f, i, o, c̃, c, h, cada uno (B, T', m)."""
+    capa = modelo.lstm
+    m = capa.hidden_size
+    U_todas, W_todas = capa.weight_ih_l0, capa.weight_hh_l0     # renglones: entrada, olvido, candidato, salida
+    b_todas = capa.bias_ih_l0 + capa.bias_hh_l0
+    e = modelo.encaje(x)
+    h = torch.zeros(x.shape[0], m, device=x.device)
+    c = torch.zeros(x.shape[0], m, device=x.device)
+    pasos = {k: [] for k in ["f", "i", "o", "c̃", "c", "h"]}
+    for t in range(x.shape[1]):
+        z_i, z_f, z_c, z_o = (e[:, t] @ U_todas.T + h @ W_todas.T + b_todas).split(m, dim=-1)
+        f, i, o, c_tilde = torch.sigmoid(z_f), torch.sigmoid(z_i), torch.sigmoid(z_o), torch.tanh(z_c)
+        c = f * c + i * c_tilde
+        h = o * torch.tanh(c)
+        for k, valor in zip(pasos, (f, i, o, c_tilde, c, h)):
+            pasos[k].append(valor)
+    return {k: torch.stack(v, dim=1).cpu().numpy() for k, v in pasos.items()}
+
+
+x = torch.stack([datos_va[j:j + T] for j in inicios_va[:8]])
+a_mano = lstm_a_mano(lstm, x)
+with torch.no_grad():
+    h_pt, (_, c_pt) = lstm.lstm(lstm.encaje(x))
+print(f"diferencia máxima con nn.LSTM: en h_t {np.abs(a_mano['h'] - h_pt.cpu().numpy()).max():.1e}, "
+      f"en c_T {np.abs(a_mano['c'][:, -1] - c_pt[0].cpu().numpy()).max():.1e}")
+
+# %% [markdown]
+# Las diferencias son de redondeo: las ecuaciones de arriba son, exactamente, lo que calcula `nn.LSTM`.
+#
+# **¿Qué guarda cada unidad?** El estado tiene 256 unidades y nadie le dijo a ninguna qué representar. Siguiendo a Karpathy, Johnson y Fei-Fei (2015), busquemos unidades **interpretables**: para algunas propiedades del texto que la red necesita para predecir bien, calculamos en 400 ventanas de validación (las mismas 64 letras calificadas de cada una: 25,600 posiciones) la correlación de cada una de las 256 celdas $c_t$ con la propiedad, y nos quedamos con la mejor:
+#
+# - **posición en la línea**: cuántas letras van desde el último salto de línea (el archivo de Gutenberg corta las líneas a unos 70 caracteres);
+# - **dentro de un inciso**: entre la segunda y la tercera raya de un párrafo, como «—dijo Sancho—» en «— Hay mucho que decir en eso —dijo Sancho—. Durmamos»; y **hablando**: después de una raya impar (habla un personaje);
+# - **dentro de una palabra**, **inicio de palabra** y **posición en la palabra** (cuántas letras lleva la palabra actual).
+#
+# También buscamos en las compuertas: la unidad cuya compuerta de olvido $f_t$ más se correlaciona con cada propiedad.
+
+# %%
+N_VENTANAS_DENTRO = 400
+ventanas_dentro = inicios_va[:N_VENTANAS_DENTRO]
+G_ent = lstm_a_mano(lstm, torch.stack([datos_va[j:j + T] for j in ventanas_dentro]))
+G_ini = lstm_a_mano(lstm_inicial, torch.stack([datos_va[j:j + T] for j in ventanas_dentro]))
+posiciones = (ventanas_dentro[:, None] + np.arange(T - CONTEXTO_MIN, T)).ravel()   # letra de entrada, en ids_va
+
+
+def calificadas(G, k):
+    """Valores de la parte k ('c', 'f', …) en las 64 posiciones calificadas de cada ventana: (posiciones, 256)."""
+    return G[k][:, -CONTEXTO_MIN:].reshape(-1, G[k].shape[-1])
+
+
+def propiedades_texto(s):
+    """Propiedades de cada posición de la cadena s (calculadas mirando solo hacia atrás)."""
+    n = len(s)
+    prop = {k: np.zeros(n) for k in ["posición en la línea", "dentro de un inciso", "hablando",
+                                     "dentro de una palabra", "inicio de palabra", "posición en la palabra"]}
+    columna = rayas = en_palabra = 0
+    for k, ch in enumerate(s):
+        if ch == "\n" and k > 0 and s[k - 1] == "\n":   # párrafo nuevo: se reinicia la cuenta de rayas
+            rayas = 0
+        columna = 0 if ch == "\n" else columna + 1
+        rayas += ch == "—"
+        en_palabra = en_palabra + 1 if ch.isalpha() else 0
+        prop["posición en la línea"][k] = columna
+        prop["dentro de un inciso"][k] = rayas >= 2 and rayas % 2 == 0
+        prop["hablando"][k] = rayas % 2 == 1
+        prop["dentro de una palabra"][k] = en_palabra > 0
+        prop["inicio de palabra"][k] = en_palabra == 1
+        prop["posición en la palabra"][k] = en_palabra
+    return prop
+
+
+def correlaciones(Z, a):
+    """Correlación de Pearson de cada columna de Z con el vector a."""
+    Z, a = Z - Z.mean(0), a - a.mean()
+    return (Z * a[:, None]).sum(0) / np.sqrt((Z ** 2).sum(0) * (a ** 2).sum())
+
+
+propiedades = propiedades_texto(texto[corte:])
+filas = []
+for nombre, a in propiedades.items():
+    for parte in ["c", "f"]:
+        r = correlaciones(calificadas(G_ent, parte), a[posiciones])
+        j = int(np.nanargmax(np.abs(r)))
+        filas.append({"propiedad": nombre, "dónde": "celda c_t" if parte == "c" else "olvido f_t",
+                      "unidad": j, "correlación": r[j], "segunda mejor |r|": np.sort(np.abs(r))[-2]})
+unidades = pd.DataFrame(filas).set_index(["propiedad", "dónde"])
+unidades.round(3)
+
+# %% [markdown]
+# Algunas unidades sí se dejan nombrar. La celda 196 lleva la **cuenta de la línea** ($r = -0.55$): se vuelve más negativa conforme avanza la línea y se reinicia con cada salto, que es lo que necesita la red para saber cuándo toca el siguiente salto. La celda 122 cuenta **las letras de la palabra actual** ($r = 0.73$) y la 36 marca si estamos **dentro de una palabra** ($r = 0.72$). Lo más nítido está en una compuerta: la **compuerta de olvido** de la unidad 207 se cierra al **empezar una palabra** ($r = -0.83$): esa unidad borra su memoria en cada palabra nueva. El diálogo, en cambio, no aparece en ninguna unidad sola: lo mejor para «dentro de un inciso» es la celda 69 con $r = 0.22$, apenas por encima de la segunda mejor, y para «hablando» también $|r| = 0.22$. Puede estar repartido entre varias unidades, o la red puede casi no usarlo: con ventanas de 128 letras, la raya que abrió el diálogo muchas veces quedó fuera. (Con 256 unidades y 25,600 posiciones, una correlación de 0.2 no es casualidad, pero tampoco es una unidad «del diálogo».)
+#
+# Coloreemos un fragmento de validación, letra por letra, con el valor de algunas de estas unidades (la red lo lee empezando 64 letras antes, para que el estado ya esté «caliente»). El color de cada letra es el valor **después de leerla** (más oscuro = mayor; la escala va del percentil 2 al 98 de esa unidad en validación).
+
+# %%
+FRASE_LSTM = ("negligencia.\n\n— Hay mucho que decir en eso —dijo Sancho—. Durmamos, por ahora, entrambos,\n"
+              "y después, Dios dijo lo que será. Sepa vuestra merced que esto de azotarse")
+i0_lstm = texto.index(FRASE_LSTM, corte)
+G_frase = lstm_a_mano(lstm, torch.from_numpy(ids[i0_lstm - CONTEXTO_MIN:i0_lstm + len(FRASE_LSTM)])[None].to(dispositivo))
+G_frase = {k: v[0, -len(FRASE_LSTM):] for k, v in G_frase.items()}       # (letras de la frase, 256)
+
+elegidas = [("posición en la línea", "c"), ("dentro de un inciso", "c"), ("posición en la palabra", "c"),
+            ("inicio de palabra", "f")]
+renglones = FRASE_LSTM.split("\n")
+fig, ejes = plt.subplots(len(elegidas), 1, figsize=(13, 1.5 * len(elegidas) + 0.6))
+for ax, (nombre, parte) in zip(ejes, elegidas):
+    fila = unidades.loc[(nombre, "celda c_t" if parte == "c" else "olvido f_t")]
+    unidad = int(fila["unidad"])
+    valores = G_frase[parte][:, unidad]
+    # escala de color: del percentil 2 al 98 de esa unidad en toda la validación
+    escala = plt.Normalize(*np.percentile(calificadas(G_ent, parte)[:, unidad], [2, 98]))
+    k = 0
+    for r_, renglon in enumerate(renglones):
+        for j, ch in enumerate(renglon + "\n"):
+            if k < len(FRASE_LSTM):
+                tono = float(np.clip(escala(valores[k]), 0, 1))
+                ax.add_patch(plt.Rectangle((j, -r_ - 1), 1, 1, color=rdp.estilo.SECUENCIAL(tono)))
+                ax.text(j + 0.5, -r_ - 0.5, visible(ch), ha="center", va="center", fontsize=9,
+                        color="white" if tono > 0.6 else TINTA)
+            k += 1
+    ax.set_xlim(0, max(len(s) for s in renglones) + 1)
+    ax.set_ylim(-len(renglones), 0)
+    ax.axis("off")
+    ax.set_title(f"{'celda c' if parte == 'c' else 'compuerta de olvido f'} de la unidad {unidad} "
+                 f"({nombre}; r = {fila['correlación']:.2f})", loc="left", fontsize=11)
+fig.tight_layout()
+plt.show()
+
+# %% [markdown]
+# La compuerta de olvido de la unidad 207 se aclara (se cierra: olvida) en la primera letra de casi todas las palabras y se queda oscura (abierta: recuerda) dentro de ellas. La celda 122 se oscurece conforme avanza cada palabra larga («negligencia», «entrambos», «vuestra») y vuelve al blanco en los espacios y la puntuación: es un contador. La 69 se enciende con la raya de «—dijo» pero no se apaga al cerrar el inciso: más que «dentro del inciso», parece registrar que ya hubo una raya en este párrafo, y se va apagando en el renglón siguiente; de ahí su correlación baja. La 196 es la más difícil de leer en una sola frase: su $r = -0.55$ es un promedio sobre 25,600 posiciones, no una regla que se cumpla letra por letra. Así son casi siempre las unidades «interpretables»: unas pocas lo son con claridad, la mayoría codifica mezclas.
+#
+# **La autopista, medida.** ¿Cuánto vale la compuerta de olvido en la práctica? Para cada una de las 256 unidades, promediemos $f_t$ en las 25,600 posiciones de validación, en la LSTM recién inicializada y en la entrenada:
+
+# %%
+f_ini = calificadas(G_ini, "f").mean(0)
+f_ent = calificadas(G_ent, "f").mean(0)
+bordes_f = np.linspace(0, 1, 21)
+fig, ax = plt.subplots(figsize=(10, 4.2))
+ax.hist(f_ini, bins=bordes_f, color=GRIS, alpha=0.75, label="sin entrenar")
+ax.hist(f_ent, bins=bordes_f, color=AZUL, alpha=0.75, label="entrenada")
+ax.legend(loc="upper left")
+ax.set_xlabel("promedio de la compuerta de olvido f_t en validación")
+ax.set_ylabel("número de unidades (de 256)")
+ax.set_title("La LSTM entrenada deja la compuerta de olvido casi abierta en muchas unidades")
+plt.show()
+print(f"unidades con f̄ > 0.9: sin entrenar {np.sum(f_ini > 0.9)}, entrenada {np.sum(f_ent > 0.9)}; "
+      f"rango sin entrenar [{f_ini.min():.2f}, {f_ini.max():.2f}]; mediana entrenada {np.median(f_ent):.2f}")
+for fd in [0.5, 0.9, 0.95, 0.99]:
+    print(f"f = {fd}: queda {fd ** 30:.1e} a 30 letras y {fd ** 100:.1e} a 100")
+
+# %% [markdown]
+# Sin entrenar, todas las unidades tienen $\bar f$ entre 0.43 y 0.57 (la sigmoide de algo cercano a cero): en cada paso hacia atrás, el camino de la celda se multiplica por un medio, y $0.5^{30} \approx 10^{-9}$. Entrenada, la mediana es 0.86 y 113 de las 256 unidades tienen $\bar f > 0.9$ (44 de ellas, más de 0.95): ésos son los carriles de la autopista, por los que la información y el gradiente sobreviven decenas de letras. Unas cuantas unidades hacen lo contrario, con $\bar f$ bajo: olvidan casi en cada paso y se ocupan de lo inmediato, como la 207 al empezar cada palabra. Nadie le dijo a la red cuántas unidades dedicar a cada cosa; la división salió del entrenamiento.
 
 # %% [markdown]
 # ## 6. Atención
@@ -640,6 +923,7 @@ comparacion = pd.DataFrame([
     {"modelo": "unigrama", "parámetros": V, "perplejidad": perplejidad(np.log(p_uni[ids_va[objetivos_va]]))},
     {"modelo": "bigrama (Laplace)", "parámetros": V * V, "perplejidad": pp_bigrama},
     {"modelo": "5-grama (α = 0.01)", "parámetros": len(mejor_ngrama.gramas), "perplejidad": pp_ngrama},
+    {"modelo": "RNN simple", "parámetros": n_param(rnn), "perplejidad": pp_rnn},
     {"modelo": "LSTM", "parámetros": n_param(lstm), "perplejidad": pp_lstm},
     {"modelo": "transformer", "parámetros": n_param(transformer), "perplejidad": pp_tf},
 ]).set_index("modelo")
@@ -670,7 +954,7 @@ ax.set_title("Curvas de validación de las dos redes")
 plt.show()
 
 # %% [markdown]
-# Las dos redes dejan muy atrás al bigrama (10.02) y también superan al mejor 5-grama (4.40): la LSTM llega a 3.96 y el *transformer* a 3.90, con un número de parámetros (359,260 y 436,828) del mismo orden que los 137,848 conteos que guarda el 5-grama. La diferencia entre las dos redes es pequeña y depende de los hiperparámetros elegidos: con unos minutos de CPU no se puede concluir que una arquitectura sea mejor que la otra en este problema.
+# Las dos redes dejan muy atrás al bigrama (10.02) y también superan al mejor 5-grama (4.40): la LSTM llega a 3.96 y el *transformer* a 3.90, con un número de parámetros (359,260 y 436,828) del mismo orden que los 137,848 conteos que guarda el 5-grama. La diferencia entre las dos redes es pequeña y depende de los hiperparámetros elegidos: con unos minutos de CPU no se puede concluir que una arquitectura sea mejor que la otra en este problema. La RNN simple (4.17, con 111,964 parámetros) también supera al 5-grama, pero queda claramente detrás de la LSTM de las mismas dimensiones.
 #
 # Las curvas sí muestran una diferencia de comportamiento: la LSTM aprende mucho más rápido al principio (perplejidad 6.1 a los 100 pasos, contra 10.3 del *transformer*). La recurrencia trae de fábrica la idea de que lo reciente importa más; el *transformer* tiene que descubrir, a partir de los datos, a qué posiciones mirar. Al final, las dos curvas se aplanan en parte porque el calendario coseno lleva la tasa de aprendizaje a cero; para saber cuánto más pueden bajar hay que entrenar más (ejercicio 5).
 #
@@ -852,9 +1136,9 @@ plt.show()
 #
 # En 2021, E. M. Bender, T. Gebru, A. McMillan-Major y M. Mitchell (que firmó como «Shmargaret Shmitchell») publicaron «On the Dangers of Stochastic Parrots: Can Language Models Be Too Big?» (*FAccT* 2021). Su argumento central es que un modelo de lenguaje entrenado solo con texto aprende a **reproducir la forma** del lenguaje según cómo se combinan las palabras en sus datos, sin acceso al **significado**, y que la fluidez del texto generado hace que las personas le atribuyan comprensión e intención que no tiene. El artículo también advierte sobre el costo ambiental de entrenar modelos cada vez más grandes y sobre los sesgos de corpus tan enormes que nadie puede documentarlos.
 #
-# Nuestro *transformer* es un loro estocástico en miniatura: 436,828 parámetros contra los 175,000 millones de GPT-3 (Brown et al., 2020). Nuestro *transformer* es un loro estocástico en miniaturaEscribe «vuesa merced» y abre diálogos con raya porque eso es frecuente en sus datos, no porque sepa quién habla. La tarea de entrenamiento de los modelos grandes es **la misma** que la de esta libreta: predecir el siguiente símbolo. Cuánta comprensión puede emerger de esa tarea a gran escala es una pregunta abierta y muy discutida; lo que esta libreta muestra es que la fluidez local aparece mucho antes que cualquier forma de sentido.
+# Nuestro *transformer* es un loro estocástico en miniatura: 436,828 parámetros contra los 175,000 millones de GPT-3 (Brown et al., 2020). Escribe «vuesa merced» y abre diálogos con raya porque eso es frecuente en sus datos, no porque sepa quién habla. La tarea de entrenamiento de los modelos grandes es **la misma** que la de esta libreta: predecir el siguiente símbolo. Cuánta comprensión puede emerger de esa tarea a gran escala es una pregunta abierta y muy discutida; lo que esta libreta muestra es que la fluidez local aparece mucho antes que cualquier forma de sentido.
 #
-# *Referencias:* S. Hochreiter y J. Schmidhuber, «Long short-term memory», *Neural Computation* 9 (1997). D. Bahdanau, K. Cho y Y. Bengio, «Neural machine translation by jointly learning to align and translate», ICLR 2015. A. Vaswani et al., «Attention is all you need», NeurIPS 2017. T. Brown et al., «Language models are few-shot learners», NeurIPS 2020. E. M. Bender, T. Gebru, A. McMillan-Major y S. Shmitchell, «On the dangers of stochastic parrots», FAccT 2021. I. Goodfellow, Y. Bengio y A. Courville, *Deep Learning*, MIT Press (2016), capítulo 10.
+# *Referencias:* S. Hochreiter y J. Schmidhuber, «Long short-term memory», *Neural Computation* 9 (1997). D. Bahdanau, K. Cho y Y. Bengio, «Neural machine translation by jointly learning to align and translate», ICLR 2015. A. Vaswani et al., «Attention is all you need», NeurIPS 2017. T. Brown et al., «Language models are few-shot learners», NeurIPS 2020. E. M. Bender, T. Gebru, A. McMillan-Major y S. Shmitchell, «On the dangers of stochastic parrots», FAccT 2021. A. Karpathy, J. Johnson y L. Fei-Fei, «Visualizing and understanding recurrent networks», ICLR 2016 (taller; arXiv:1506.02078). I. Goodfellow, Y. Bengio y A. Courville, *Deep Learning*, MIT Press (2016), capítulo 10.
 
 # %% [markdown]
 # ## 12. Autoevaluación
@@ -867,6 +1151,6 @@ rdp.quiz.mostrar("u06", ids=["u06-p13", "u06-p14", "u06-p15", "u06-p16"])
 #
 # 1. **La escala de la atención.** (a) Demuestra que si $q_i, k_i$ son independientes con media 0 y varianza $\sigma^2$, entonces $\operatorname{Var}(\mathbf{q}^\top\mathbf{k}) = d_k\sigma^4$; ¿qué factor de escala habría que usar? (b) Demuestra que la jacobiana del softmax es $\operatorname{diag}(\mathbf{p}) - \mathbf{p}\mathbf{p}^\top$ y que su norma de Frobenius tiende a 0 cuando $\mathbf{p}$ tiende a un vector canónico.
 # 2. **Perplejidad.** (a) Demuestra que un modelo que asigna probabilidad $1/k$ a la letra correcta en cada posición tiene perplejidad $k$. (b) Demuestra que la perplejidad del unigrama en los propios datos de entrenamiento es $e^{H(\hat p)}$, con $H(\hat p)$ la entropía de las frecuencias, y compruébalo numéricamente. (c) ¿Por qué la perplejidad de validación de un modelo nunca puede bajar de 1, y qué significaría alcanzarla?
-# 3. **La autopista de la LSTM.** Ignorando la dependencia a través de $\mathbf{h}_{t-1}$, muestra que $\partial\mathbf{c}_T/\partial\mathbf{c}_t = \operatorname{diag}\big(\prod_{s=t+1}^{T}\mathbf{f}_s\big)$. Si una unidad tiene $f_s = 0.99$ en todos los pasos, ¿qué fracción del gradiente queda a 100 letras? ¿Y con $f_s = 0.5$? Mide en la LSTM entrenada la distribución de la compuerta de olvido promedio de cada unidad sobre un fragmento de validación (pista: `lstm.lstm.weight_ih_l0` y `weight_hh_l0` apilan las cuatro compuertas en el orden entrada, olvido, candidato, salida).
+# 3. **La autopista de la LSTM.** Ignorando la dependencia a través de $\mathbf{h}_{t-1}$, muestra que $\partial\mathbf{c}_T/\partial\mathbf{c}_t = \operatorname{diag}\big(\prod_{s=t+1}^{T}\mathbf{f}_s\big)$. Si una unidad tiene $f_s = 0.99$ en todos los pasos, ¿qué fracción del gradiente queda a 100 letras? ¿Y con $f_s = 0.5$? Repite el histograma de la sección 5 (promedio por unidad en validación) para la compuerta de entrada y la de salida, en la LSTM sin entrenar y en la entrenada (pista: usa `lstm_a_mano`). ¿Qué cambió con el entrenamiento?
 # 4. **Sin posición.** Demuestra que la autoatención sin máscara es equivariante a permutaciones: si $P$ es una matriz de permutación, $\operatorname{Atención}(PX) = P\operatorname{Atención}(X)$. Luego entrena el *transformer* sin el encaje de posición (con la máscara causal). ¿Qué tanto empeora la perplejidad? ¿Por qué la máscara causal, por sí sola, le da al modelo algo de información sobre la posición?
 # 5. **Costo, contexto y presupuesto.** (a) Cuenta las multiplicaciones de una pasada de un bloque de nuestro *transformer* en función de $T$ y $d$ (proyecciones, $QK^\top$, $\alpha V$, MLP). ¿A partir de qué $T$ domina la atención con $d = 128$? (b) Entrena el *transformer* con contexto $T = 32$ y compara la perplejidad, calificando las mismas letras. (c) En Colab con GPU, multiplica por 10 los pasos de las dos redes (el calendario coseno se ajusta solo). ¿Cuánto bajan las perplejidades? ¿Cambia el orden entre la LSTM y el *transformer*?

@@ -34,12 +34,17 @@ traductor propio, diagramas redibujados en SVG con crédito, **secuencias primer
 - **Ojo, reproducibilidad:** esta Linux no reproduce exactas las cifras de `u06-05.json` hechas en la Mac
   (transformer 3.88 contra 3.90, tabla de cabezas distinta). Se dejaron las claves viejas de la Mac y se
   agregaron las nuevas de la Linux. Regenerar todo en una sola máquina antes de publicar.
-- Verificado: pytest (138), KaTeX, desbordes de u06-05/06/07, construcción y capturas. Sin commit.
+- Verificado: pytest (138), KaTeX, desbordes de u06-05/06/07, construcción y capturas.
 - Pendiente: revisión del profesor; luego `u06-04`.
 - **Cierre: la siguiente sesión será en la Mac Mini.** Esta Linux tiene 11 años y es muy lenta
   (la libreta e08 tardó 13 min; el módulo u06_05, 18 min). El profesor pidió **repetir todos los
   experimentos en la Mac Mini** para que todas las cifras salgan de una sola máquina. Instrucciones
   paso a paso en `NOTAS.md`, sección 3, punto 1. Se hizo commit y push de `rediseno-2027` (solo vista previa).
+- Vista previa publicada (commit `76e37a3`): u06-05, u06-06 y u06-07 y la libreta e08 responden en
+  https://ml-unison.github.io/preview/. El flujo «Verificar» pasó en GitHub (9m23s, todas las libretas
+  en modo rápido, e08 incluida). Aviso inocuo: Node 20 obsoleto en las acciones de GitHub.
+- Las cifras de la vista previa todavía mezclan Mac y Linux; **no pasar a `main`** hasta repetir los
+  experimentos en la Mac Mini (NOTAS §3.1).
 
 ## 2026-11-09 · Linux (`~/Documentos/Cursos/RdP-LCC/`)
 

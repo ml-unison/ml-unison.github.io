@@ -524,7 +524,7 @@ Perplejidad de validación **4.17**: ya le gana al 5-grama (4.40) con menos par�
 
 <div class="pequeno">
 
-Pero mide cuánto influye cada letra anterior en el gradiente de la última predicción: $6.5 \times 10^{-6}$ a 30 letras, $3 \times 10^{-11}$ a 60 y $10^{-22}$ a 120. Aprende de las **últimas letras** y casi nada de más atrás.
+Pero mide cuánto influye cada letra anterior en el gradiente de la última predicción: $6.7 \times 10^{-6}$ a 30 letras, $3 \times 10^{-11}$ a 60 y $3 \times 10^{-22}$ a 120. Aprende de las **últimas letras** y casi nada de más atrás.
 
 </div>
 
@@ -855,12 +855,12 @@ Hay otros caminos: f, i y o dependen de h_{t-1}, y por ahí sí pasan W y las ta
 <div class="cols" style="gap: 36px; margin-top: -4px">
 <div class="pequeno">
 
-Sin entrenar, la compuerta de olvido de todas las unidades vale alrededor de $\sigma(0) = 0.5$. Entrenada, **113 de 256** unidades tienen un promedio mayor que 0.9: recuerdan por muchos pasos.
+Sin entrenar, la compuerta de olvido de todas las unidades vale alrededor de $\sigma(0) = 0.5$. Entrenada, **107 de 256** unidades tienen un promedio mayor que 0.9: recuerdan por muchos pasos.
 
 </div>
 <div class="pequeno" v-click>
 
-A 120 letras, la influencia en el gradiente es $1.5 \times 10^{-5}$ en la LSTM contra $10^{-22}$ en la RNN simple: lo lejano sí llega.
+A 120 letras, la influencia en el gradiente es $1.5 \times 10^{-5}$ en la LSTM contra $3 \times 10^{-22}$ en la RNN simple: lo lejano sí llega.
 
 </div>
 </div>
@@ -873,7 +873,7 @@ A 120 letras, la influencia en el gradiente es $1.5 \times 10^{-5}$ en la LSTM c
 
 <div class="pequeno tenue" style="margin-top: 6px">
 
-Buscamos entre las 256 unidades de la LSTM entrenada la que mejor sigue cada propiedad. Nadie le dio estas propiedades: le sirvieron para predecir. El diálogo no lo sigue ninguna unidad sola (la mejor, $r = 0.22$): estará repartido entre varias.
+Buscamos entre las 256 unidades de la LSTM entrenada la que mejor sigue cada propiedad. Nadie le dio estas propiedades: le sirvieron para predecir. El diálogo no lo sigue ninguna unidad sola (la mejor, $r = 0.20$): estará repartido entre varias.
 
 </div>
 

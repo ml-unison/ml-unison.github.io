@@ -6,8 +6,11 @@ import { ref, computed } from 'vue'
 import datos from '../datos/u06-05.json'
 const D = (datos as any).lstm_dentro
 const props = withDefaults(defineProps<{ inicial?: number }>(), { inicial: 0 })
-const orden = [196, 122, 207, 69]
-const unidades = orden.map(i => D.unidades.find((u: any) => u.indice === i)).filter(Boolean)
+// por propiedad y no por índice: los índices cambian cada vez que se reentrena la LSTM
+const orden: [string, string][] = [
+  ['posición en la línea', 'c'], ['posición en la palabra', 'c'], ['inicio de palabra', 'f'], ['dentro de un inciso', 'c'],
+]
+const unidades = orden.map(([q, p]) => D.unidades.find((u: any) => u.que === q && u.parte === p)).filter(Boolean)
 const sel = ref(props.inicial)
 const u = computed(() => unidades[sel.value])
 const nombre = (u: any) => (u.parte === 'c' ? `celda ${u.indice}` : `olvido de la unidad ${u.indice}`)

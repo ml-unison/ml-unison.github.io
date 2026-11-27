@@ -4,7 +4,7 @@ Para que las cifras de las láminas sean exactamente las de la libreta, este mó
 unidades/06-redes-neuronales/ejemplos/u06-e08-traductor-atencion.py (sin gráficas ni cuestionario) y toma
 los resultados de su espacio de nombres: tres traductores español → inglés entrenados con pares de
 Tatoeba (sin atención, atención aditiva y atención de producto punto escalado). Tarda lo mismo que la
-libreta (unos 10 minutos en CPU).
+libreta (unos 4 minutos en una CPU reciente).
 """
 
 from __future__ import annotations

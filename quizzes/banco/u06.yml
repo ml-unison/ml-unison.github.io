@@ -332,7 +332,7 @@ preguntas:
     En un traductor codificador–decodificador **sin atención**, la calidad de la traducción tiende a bajar con la longitud de la oración fuente porque toda la oración se resume en un vector de tamaño fijo.
   respuesta: true
   explicacion: |
-    Verdadero. En el traductor del ejemplo 8, sin atención, el BLEU baja de 48.1 (1 a 4 palabras) a 16.5 (13 a 15 palabras); con atención, de 59.8 a 32.3. La atención le da al decodificador un contexto distinto en cada paso, calculado sobre todos los estados del codificador.
+    Verdadero. En el traductor del ejemplo 8, sin atención, el BLEU baja de 60.5 (1 a 4 palabras) a 21.6 (13 a 15 palabras); con atención, de 65.5 a 41.9. La atención le da al decodificador un contexto distinto en cada paso, calculado sobre todos los estados del codificador.
 - id: u06-p31
   tipo: opcion
   enunciado: |

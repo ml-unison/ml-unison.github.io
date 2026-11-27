@@ -10,6 +10,29 @@ las anteriores, con fecha, computadora, qué se hizo, acuerdos nuevos y pendient
 
 ---
 
+## 2026-11-25 · Mac Mini (M4, 16 GB, `~/Documents/Cursos/ML/`)
+
+Primera sesión en la Mac Mini. Objetivo: rehacer en una sola máquina las cifras de la U6 (secuencias).
+
+- Entorno: `rediseno-2027` al día (`59a2a56`), `../soluciones` al día (`10bab66`); `uv sync --group dev`,
+  `npm install` (se descartó `engines` de `package-lock.json`); pytest 138 pasan, construcción sin errores.
+- `u06_05` (1 min 42 s; en la Linux, 18 min) y `u06_06` (2 min; antes 13): **reproducibles**, dos corridas dan
+  JSON idénticos. En `u06-05.json` todo coincidió con lo guardado salvo `lstm_dentro` (lo había hecho la Linux):
+  cambian las unidades interpretables (ahora celda 122 línea, celda 30 palabra, olvido 32 inicio de palabra,
+  celda 118 inciso) y 107 de 256 unidades con f̄ > 0.9 (antes 113).
+- Traductor e08 con **4 épocas** (decisión del profesor; antes 2): BLEU 34.5 / 48.5 / 48.5 → 43.8 / 55.7 / 55.1;
+  sin atención, por longitud, 60.5 → 21.6 (1–4 → 13–15 palabras). La libreta tarda ~4 min aquí.
+- Libretas e07 y e08 ejecutadas completas y sus textos actualizados (alineaciones, paso de «white», haz,
+  ejemplos). Se corrigieron cifras que ya estaban mal: gradiente de la RNN simple (6.7e-6 / 3.3e-11 / 3e-22,
+  no 6.5e-6 / 2.9e-11 / 1.5e-22), LSTM sin entrenar (4e-7 y 3e-13, no 1e-6 y 1e-12), y un `\approx` roto
+  (carácter BEL) en e08.
+- Láminas: u06-05 (107 de 256, gradientes, r = 0.20), u06-06 (BLEU, tablas, notas), quiz p30.
+  `LSTMUnidades.vue` ahora busca las unidades por propiedad; `BLEULongitud.vue` con eje hasta 70 y etiquetas
+  que se separan solas. Tabla de cabezas, sorpresa por letra y transformer del Quijote: sin cambios.
+- Verificado: KaTeX, desbordes (por presentación; en lote da falsos positivos en esta Mac), capturas de las
+  láminas cambiadas, pytest, exportación de quizzes y construcción.
+- Pendiente: revisión del profesor de u06-05/06/07, commit y push a la vista previa, merge a `main`; luego u06-04.
+
 ## 2026-11-19 · Linux (`~/Documentos/Cursos/RdP-LCC/`)
 
 La sesión del 2026-11-09 anticipaba una computadora nueva, pero se siguió en esta Linux.

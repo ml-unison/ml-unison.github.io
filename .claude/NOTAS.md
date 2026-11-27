@@ -1,6 +1,6 @@
 # Notas para continuar el trabajo con Claude Code
 
-Última actualización: 2026-11-19. Este archivo está en un **repositorio público**: aquí no van
+Última actualización: 2026-11-25. Este archivo está en un **repositorio público**: aquí no van
 soluciones, enunciados de exámenes ni tokens. Lo privado vive en `ml-unison/soluciones`.
 
 Al empezar una sesión en otra computadora, pídele a Claude: *«Lee `.claude/NOTAS.md` y
@@ -27,7 +27,9 @@ uv sync --group dev && npm install
 ```
 
 La ruta exacta no importa, solo que queden lado a lado. Computadoras conocidas: una Mac
-(`~/Documents/Cursos/ML/`) y una Linux (`~/Documentos/Cursos/RdP-LCC/`). Si es una nueva, agrégala aquí.
+(`~/Documents/Cursos/ML/`), la Mac Mini (M4, 16 GB, `~/Documents/Cursos/ML/`; desde el 2026-11-25 es la
+máquina de referencia para las cifras de las láminas) y una Linux (`~/Documentos/Cursos/RdP-LCC/`, lenta).
+Si es una nueva, agrégala aquí.
 
 Requisitos:
 - [uv](https://docs.astral.sh/uv/), Node.js ≥ 24, `gh` autenticado con acceso a la organización `ml-unison`.
@@ -65,7 +67,7 @@ node herramientas/construir.mjs        # todo a _construccion/
     EfficientNet) y `u06-04-transferencia-deteccion` (qué ve cada capa, última capa contra ajuste fino,
     detección de R-CNN a YOLO26). Secuencias pasó a `u06-05` (libreta `e07`). Libretas nuevas e04
     transferencia, e05 detección y e06 ajuste fino de YOLO con Global Wheat (solo Colab con GPU).
-  - Secuencias dividida en tres (2026-11-19, en `rediseno-2027`, **sin commit, en revisión**):
+  - Secuencias dividida en tres (2026-11-19, en `rediseno-2027`, vista previa; cifras de la Mac Mini, en revisión):
     `u06-05-recurrentes-lstm` (RNN desenrollada, BPTT con números, LSTM compuerta por compuerta, qué guarda
     la celda, GRU), `u06-06-atencion-transformers` (traductor español→inglés con libreta nueva `e08` y
     datos de Tatoeba; seq2seq, cuello de botella, Bahdanau, QKV, *Attention is all you need*, transformer
@@ -77,30 +79,15 @@ node herramientas/construir.mjs        # todo a _construccion/
 
 ## 3. Qué falta / siguientes pasos
 
-1. **Al llegar a la Mac Mini: repetir los experimentos de la U6 (secuencias) ahí.** Las cifras de
-   `u06-05.json` mezclan la Mac (claves viejas) y la Linux (claves nuevas), y la Linux no reproduce
-   exacto lo de la Mac. Todo debe salir de la Mac Mini. Pasos:
-   1. `git pull` en `rediseno-2027`; `uv sync --group dev`; `npm install` (descartar `package-lock.json`
-      si solo agrega `engines`). Si la Mac Mini es una computadora nueva, sección 1 y anotarla aquí.
-   2. `uv run python herramientas/datos_presentaciones.py u06_05` (Quijote: n-gramas, RNN simple, LSTM,
-      transformer, RNN diminuta, LSTM por dentro) y `... u06_06` (traductor; ejecuta la libreta e08).
-   3. Ejecutar completas las libretas `u06-e07` y `u06-e08` y actualizar las cifras escritas en su texto.
-      Con la Mac rápida se puede probar e08 con más épocas si mejora claramente el BLEU (hoy 2 épocas).
-   4. Comparar el JSON nuevo con el viejo (`git diff --stat`, y un script que imprima las cifras) y
-      **ajustar los textos que citan cifras**:
-      - `u06-05-recurrentes-lstm.md`: RNN simple (4.17, 111,964; gradiente 6.5e-6 / 3e-11 / 1e-22),
-        recorte (0.13; 2 de 1,200), compuertas (113 de 256), autopista (1.5e-5), tabla de resultados.
-      - `components/LSTMUnidades.vue`: **los índices de unidades están fijos** (`orden = [196, 122, 207, 69]`);
-        tomar los nuevos de `lstm_dentro.unidades` y revisar las correlaciones citadas (r = 0.22 del diálogo).
-      - `u06-06-atencion-transformers.md`: BLEU del traductor (34.5 / 48.7 / 48.5, por longitud, parámetros),
-        transformer del Quijote (3.90; 2.8e-3; «casi 200 veces»), **tabla de cabezas** (hoy a mano en el
-        .md: en la Linux cambió cuál cabeza mira inicios de palabra y saltos de línea), sorpresa por letra
-        (6.2 bits, 29 bits, 2.1 bits), notas de la temperatura y de AtencionFila.
-      - `quizzes/banco/u06.yml`: p30 cita el BLEU por longitud.
-   5. `node herramientas/revisar_katex.mjs u06`, `uv run --with playwright python herramientas/revisar_desborde.py u06`,
-      capturas, `uv run pytest -q`, `node herramientas/construir.mjs`.
-   6. Revisión del profesor de `u06-05`, `u06-06` y `u06-07`; después, `u06-04` (lámina 4 interactiva,
-      definición de transferencia, R-CNN/Fast/Faster con diagramas, YOLO de v1 a YOLO26), ya planeado.
+1. **Cifras de la U6 (secuencias) rehechas en la Mac Mini (2026-11-25).** `u06_05` y `u06_06` regenerados
+   (reproducibles: dos corridas dan JSON idénticos), libretas e07 y e08 ejecutadas completas, textos de libretas,
+   láminas y quiz actualizados. El traductor (e08) entrena ahora **4 épocas** (BLEU 43.8 / 55.7 / 55.1).
+   `LSTMUnidades.vue` elige las unidades por propiedad, no por índice. Falta:
+   1. Revisión del profesor de `u06-05`, `u06-06` y `u06-07`; luego merge a `main` cuando lo apruebe.
+   2. Después, `u06-04` (lámina 4 interactiva, definición de transferencia, R-CNN/Fast/Faster con diagramas,
+      YOLO de v1 a YOLO26), ya planeado.
+   **Regla nueva:** las cifras de las láminas se generan en la Mac Mini. Si se regenera un módulo de redes en
+   otra máquina, cambian (sobre todo la LSTM por dentro y las alineaciones del traductor).
 2. U6 temas 3 y 4 ya publicados. Pendiente: correr en Colab con GPU
    `u06-e06-yolo-trigo` y subir su `resultados_yolo_trigo.json` si se quieren sus cifras en la lámina
    del trigo. Las fotos de `datos/fotos/` y `rdp.datos.archivo` ya están en `main`, así que Colab las encuentra.
@@ -188,6 +175,8 @@ de las ideas, sin ejemplos). Desde entonces:
   `revisar_desborde.py [u06]` (nada se sale). Además, capturas con Chrome headless a 1280×720 con URL
   `#/N?clicks=10` y revisarlas una por una. Chrome headless tiene ancho mínimo de 500 px.
   `revisar_desborde.py` lee el total de láminas en `#/4`; si esa lámina no tiene pie, revisa 0 láminas.
+  En la Mac Mini, `revisar_desborde.py u06` (varias presentaciones seguidas) da falsos positivos al azar;
+  correrlo por presentación (`u06-05`, `u06-06`, …) da el resultado correcto.
 - **Nueva presentación:** crear el `.md` con `browserExporter: true` y registrarla en
   `sitio/src/datos/materiales.ts`.
 - **Quizzes:** `quizzes/banco/uNN.yml`, solo LaTeX estándar (sin macros de las láminas). Exportar a

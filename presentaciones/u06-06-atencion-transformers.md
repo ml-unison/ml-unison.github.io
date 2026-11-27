@@ -202,7 +202,7 @@ Al entrenar nunca ve sus propios errores; al traducir, un error lo arrastra en t
 
 **Partición por oración en español**, sin fuga: 70,025 pares para entrenar, 4,012 para validar y 7,416 oraciones de prueba.
 
-**Modelo:** encajes de 128, codificador GRU **bidireccional** (lee la oración en los dos sentidos) y decodificador GRU de 256; 2.6 millones de parámetros. Dos épocas en CPU.
+**Modelo:** encajes de 128, codificador GRU **bidireccional** (lee la oración en los dos sentidos) y decodificador GRU de 256; 2.6 millones de parámetros. Cuatro épocas en CPU.
 
 </div>
 <div>
@@ -213,7 +213,7 @@ Al entrenar nunca ve sus propios errores; al traducir, un error lo arrastra en t
 </div>
 
 <!--
-Las traducciones son de oraciones de prueba al azar de 4, 8, 12 y 19 palabras. La oración corta falla por una palabra rara («suyo» es ambiguo); en las largas, el modelo sin atención inventa. Libreta: ejemplo 8 de la Unidad 6.
+Las traducciones son de oraciones de prueba al azar de 4, 8, 12 y 19 palabras. La corta sale casi bien; la de 8 falla por una palabra rara («stomachache» sale «pain»); en las largas, el modelo sin atención inventa. Libreta: ejemplo 8 de la Unidad 6.
 -->
 
 ---
@@ -269,7 +269,7 @@ La primera vale 100. En las otras, algún $p_n$ es 0 y el BLEU de la oración sa
 </div>
 <div>
 
-BLEU global en prueba: **34.5**. Pero depende mucho de la longitud: **48.1** con 1 a 4 palabras, **16.5** con 13 a 15.
+BLEU global en prueba: **43.8**. Pero depende mucho de la longitud: **60.5** con 1 a 4 palabras, **21.6** con 13 a 15.
 
 <v-click>
 
@@ -370,12 +370,12 @@ Se llama atención aditiva: se suman las dos proyecciones antes de la tanh. Todo
 
 | | BLEU | parámetros |
 |---|---|---|
-| sin atención | 34.5 | 2,557,372 |
-| atención aditiva | **48.7** | 2,688,956 |
+| sin atención | 43.8 | 2,557,372 |
+| atención aditiva | **55.7** | 2,688,956 |
 
 <div class="pequeno">
 
-Con 5 % más parámetros, 14 puntos más de BLEU. Y la ventaja crece con la longitud: con 13 a 15 palabras, la atención **duplica** el BLEU (32.3 contra 16.5).
+Con 5 % más parámetros, 12 puntos más de BLEU. Y la ventaja crece con la longitud: con 13 a 15 palabras, la atención casi **duplica** el BLEU (41.9 contra 21.6).
 
 </div>
 
@@ -485,9 +485,9 @@ $\mathbf q\T\mathbf k = \norm{\mathbf q}\norm{\mathbf k}\cos\theta$: grande si a
 
 | | BLEU | pérdida de validación |
 |---|---|---|
-| sin atención | 34.5 | 1.374 |
-| aditiva | 48.7 | 1.031 |
-| producto punto | 48.5 | 1.071 |
+| sin atención | 43.8 | 1.092 |
+| aditiva | 55.7 | 0.822 |
+| producto punto | 55.1 | 0.866 |
 
 <div class="pequeno">
 
@@ -497,7 +497,7 @@ $\mathbf q\T\mathbf k = \norm{\mathbf q}\norm{\mathbf k}\cos\theta$: grande si a
 
 <div class="pequeno tenue">
 
-Con 16 o más palabras solo hay 49 oraciones de prueba: la diferencia ahí (27.9 contra 23.1) no es confiable.
+Con 16 o más palabras solo hay 49 oraciones de prueba: la diferencia ahí (31.4 contra 33.6) no es confiable.
 
 </div>
 </div>

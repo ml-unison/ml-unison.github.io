@@ -2,6 +2,11 @@
 # jupyter:
 #   jupytext:
 #     formats: ipynb,py:percent
+#     text_representation:
+#       extension: .py
+#       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.19.6
 #   kernelspec:
 #     display_name: Python 3
 #     language: python
@@ -602,9 +607,9 @@ plt.show()
 # %% [markdown]
 # Tres lecciones:
 #
-# - **Cualquier forma de transferir gana por mucho.** Con 10 imágenes por clase, las tres estrategias que parten de ImageNet aciertan entre 77.1 % y 77.9 %, contra 55.0 % de la red desde cero; con 200 por clase, entre 88.8 % y 91.4 %, contra 65.5 %. La red preentrenada con 10 imágenes por clase supera a la red desde cero con 200.
+# - **Cualquier forma de transferir gana por mucho.** Con 10 imágenes por clase, las tres estrategias que parten de ImageNet aciertan entre 77.0 % y 77.9 %, contra 55.0 % de la red desde cero; con 200 por clase, entre 88.8 % y 90.9 %, contra 66.4 %. La red preentrenada con 10 imágenes por clase supera a la red desde cero con 200.
 # - **(a) y (b) dan casi lo mismo** (77.1 % contra 77.9 % con 10 por clase, 88.8 % contra 88.9 % con 200), como debía ser: son el mismo modelo, una regresión logística sobre los mismos 512 atributos, ajustada de dos maneras.
-# - **El ajuste fino rinde más mientras más datos hay.** Con 10 imágenes por clase no gana nada (77.4 %): con tan pocos ejemplos hay poco que adaptar y mucho riesgo de sobreajustar. Con 50 por clase sube a 87.8 % y con 200 a 91.4 %, 2.6 puntos sobre los atributos congelados: con 200 imágenes por clase, desaparece casi una de cada cuatro equivocaciones de (a). Es lo que encontraron Yosinski et al.: adaptar las capas tardías, que son las específicas de ImageNet, ayuda. Y en CPU es, por mucho, lo más caro.
+# - **El ajuste fino rinde más mientras más datos hay.** Con 10 imágenes por clase no gana nada (77.0 %): con tan pocos ejemplos hay poco que adaptar y mucho riesgo de sobreajustar. Con 50 por clase sube a 87.5 % y con 200 a 90.9 %, 2.1 puntos sobre los atributos congelados: con 200 imágenes por clase, desaparece casi una de cada cinco equivocaciones de (a). Es lo que encontraron Yosinski et al.: adaptar las capas tardías, que son las específicas de ImageNet, ayuda. Y en CPU es, por mucho, lo más caro.
 #
 # Entrenar desde cero no es inútil: con miles de imágenes por clase y más pasos, una red entrenada solo con EuroSAT llega a exactitudes muy altas (los autores del conjunto reportan 98.57 % ajustando redes profundas preentrenadas con el 80 % de los datos). La transferencia rinde más **cuando hay pocas etiquetas**, que es la situación común en la práctica: en imágenes médicas, agrícolas o industriales casi nunca hay millones de ejemplos etiquetados.
 #
@@ -635,7 +640,7 @@ ax.set_title(f"Ajuste fino con {k} imágenes por clase: matriz de confusión", f
 plt.show()
 
 # %% [markdown]
-# El modelo ajustado acierta más de 95 % en bosque, zona industrial, pastizal, zona residencial y mar o lago; sus clases más difíciles son cultivo permanente (83 %), carretera (85 %) y río (86 %). Los errores son razonables: carreteras y ríos que se confunden entre sí (8 y 6 casos; en los dos, una franja larga que cruza el cuadro) y tipos de vegetación y cultivo que se parecen a esta resolución (un huerto visto desde 640 m de altura y un matorral no son tan distintos).
+# El modelo ajustado acierta 95 % o más en bosque, zona industrial, pastizal, zona residencial y mar o lago; sus clases más difíciles son cultivo permanente (83 %), carretera (84 %), río y vegetación herbácea (85 %). Los errores son razonables: carreteras y ríos que se confunden entre sí (8 y 6 casos; en los dos, una franja larga que cruza el cuadro) y tipos de vegetación y cultivo que se parecen a esta resolución (un huerto visto desde 640 m de altura y un matorral no son tan distintos).
 #
 # ## 5. Lo que se hereda: el caso *Gender Shades*
 #

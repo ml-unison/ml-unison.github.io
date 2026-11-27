@@ -37,6 +37,20 @@ Primera sesión en la Mac Mini. Objetivo: rehacer en una sola máquina las cifra
 corren completas en CI en 9 min). El profesor aprobó y se hizo merge a `main` (avance rápido, sin conflictos);
 Publicar sitio y Verificar en verde. Siguiente: `u06-04`.
 
+**u06-04 (misma sesión).** El profesor eligió un explorador por capa para la lámina 4 y pidió hacer todo y
+revisar en la vista previa.
+- `u06_04.py` agrega la clave `explorador` (16 canales por capa: los 4 de la libreta y 12 al azar con la
+  semilla; recortes e imagen sintética en WebP; el JSON pasa de 0.75 a 2.3 MB). Regenerado completo en la
+  Mac Mini: EuroSAT casi igual (ajuste fino 77.0 / 87.5 / 90.9, desde cero 55.0 / 61.8 / 66.4) y tiempos de
+  detección mucho menores (YOLO26n 22 ms, Faster R-CNN ResNet-50 35 veces más). Textos de e04, e05 y láminas
+  ajustados; e05 ya no da tiempos absolutos de «esta computadora».
+- Láminas nuevas: explorador (`ExploradorCapas.vue`), «¿Qué es, exactamente, transferir?», R-CNN / Fast /
+  Faster R-CNN con `DiagramaRCNN.vue` (redibujados de los artículos, sobre la foto de Matamoros) y
+  «De YOLO a YOLO26» con `LineaYOLO.vue` (fechas verificadas; YOLO26 se lanzó el 14 de enero de 2026).
+- `revisar_desborde.py`: servidor con hilos (era la causa de los falsos positivos en lote) y SVG anidados.
+- Verificado: KaTeX, pytest, desbordes de toda la U6 en lote, capturas y clics del explorador.
+- Pendiente: revisión del profesor de u06-04; luego merge.
+
 ## 2026-11-19 · Linux (`~/Documentos/Cursos/RdP-LCC/`)
 
 La sesión del 2026-11-09 anticipaba una computadora nueva, pero se siguió en esta Linux.

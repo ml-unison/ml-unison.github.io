@@ -54,25 +54,14 @@ Abrir la red y ver qué la activa.
 
 ---
 
-# Las imágenes que más activan a cada canal
+# Qué enciende a cada canal: explóralo
 
-<JerarquiaCapas />
-
-<div class="cols" style="gap: 40px; margin-top: 8px">
-<div class="pequeno">
-
-VGG-16 entrenada en ImageNet. Para algunos canales de cinco capas, los recortes de fotos que **más lo activan** (el pedazo de imagen que esa neurona ve, su campo receptivo).
-
-</div>
-<div class="pequeno" v-click>
-
-Abajo, colores y bordes; en medio, texturas y patrones; arriba, **partes de objetos**. La idea es de Zeiler y Fergus (2014); estos recortes los calculamos nosotros.
-
-</div>
-</div>
+<ExploradorCapas />
 
 <!--
-Cada fila es una capa (conv1_2 … conv5_3); cada grupo, un canal; dentro del grupo, las imágenes de Imagenette con mayor activación de ese canal, recortadas a su campo receptivo. Fíjense en cómo crece el recorte: es el campo receptivo, que crece con la profundidad.
+VGG-16 entrenada en ImageNet; 400 fotos de Imagenette. Arriba se elige la capa; a la izquierda, 16 canales de esa capa, cada uno con las 9 fotos que más lo activan, recortadas al pedazo que esa neurona ve (su campo receptivo). Clic en un canal para verlo en grande, junto con la imagen sintética que lo maximiza (la siguiente lámina explica cómo se obtiene).
+
+Recorrido sugerido: conv1_2 (colores y bordes), conv3_3 (texturas: el canal 36, las espirales del corno francés), conv4_3 (partes: torres de iglesia, pantallas) y conv5_3 (objetos: el 184, pelotas de golf; el 62, perros). Los canales con punto azul los elegimos a mano en la libreta; los demás son al azar, y no todos se dejan interpretar: buena pregunta para el grupo. Fíjense también en cómo crece el recorte con la profundidad. La idea es de Zeiler y Fergus (2014); los recortes los calculamos nosotros.
 -->
 
 ---
@@ -201,6 +190,61 @@ Prueba: 100 imágenes por clase, distintas de las de entrenamiento. Los subconju
 
 ---
 
+# ¿Qué es, exactamente, transferir?
+
+<div class="cols" style="grid-template-columns: 1fr 1fr; gap: 48px">
+<div>
+
+Dos problemas: el **fuente**, con muchos datos etiquetados $\mathcal{D}_{\text{fuente}}$, y el **destino**, el que nos importa, con pocos: $M_{\text{destino}} \ll M_{\text{fuente}}$.
+
+<v-click>
+
+Pueden diferir en las **entradas** (otra distribución $P(\mathbf{x})$: fotos de objetos contra imágenes de satélite), en las **etiquetas** (otro conjunto de clases $\mathcal{Y}$) o en ambas.
+
+</v-click>
+
+<v-click>
+
+<div class="lema">
+
+**Transferir**: aprender $h_{\text{destino}}$ con $\mathcal{D}_{\text{destino}}$ y con los parámetros $\theta_{\text{fuente}}$ ya aprendidos, como parte fija o como punto de partida.
+
+</div>
+
+</v-click>
+</div>
+<div v-click>
+
+<div class="tabla-media">
+
+| | fuente | destino |
+|---|---|---|
+| datos | ImageNet | EuroSAT |
+| $M$ | 1.2 millones | 100 a 2,000 |
+| entradas | fotos de objetos | Sentinel-2, 10 m por pixel |
+| $\mathcal{Y}$ | 1,000 clases | 10 usos de suelo |
+
+</div>
+
+<div class="pequeno" style="margin-top: 18px">
+
+Si solo cambian las entradas y las clases son las mismas (un detector de peatones entrenado de día y usado de noche) se le llama **adaptación de dominio**.
+
+</div>
+</div>
+</div>
+
+<style>
+.tabla-media table { font-size: 22px; width: 100%; }
+.tabla-media td, .tabla-media th { padding: 10px 14px 10px 0; }
+</style>
+
+<!--
+La definición sigue, con la notación del curso, a S. J. Pan y Q. Yang, «A survey on transfer learning», IEEE TKDE 22(10), 2010, que llaman dominio al par (espacio de entradas, P(x)) y tarea al par (etiquetas, función). Aquí cambian las dos cosas. Parte fija: atributos congelados; punto de partida: ajuste fino. Las dos las vemos enseguida.
+-->
+
+---
+
 # Tres formas de transferir
 
 <TresTransferencias />
@@ -271,11 +315,11 @@ opt = torch.optim.Adam([
 </div>
 <div>
 
-Con **10 imágenes por clase**, las tres formas de transferir aciertan 77 %; la red desde cero, 55 %, y ni con 200 por clase (65.5 %) las alcanza.
+Con **10 imágenes por clase**, las tres formas de transferir aciertan 77 %; la red desde cero, 55 %, y ni con 200 por clase (66.4 %) las alcanza.
 
 <v-click>
 
-Con más etiquetas, el **ajuste fino** se separa: 91.4 % contra 88.9 % con 200 por clase. Con 10 no gana nada: muy pocos datos para mover 11 millones de pesos.
+Con más etiquetas, el **ajuste fino** se separa: 90.9 % contra 88.9 % con 200 por clase. Con 10 no gana nada: muy pocos datos para mover 11 millones de pesos.
 
 </v-click>
 
@@ -479,82 +523,70 @@ En esta foto, 82 cajas crudas quedan en 11; detrás del autobús había 7. Las c
 
 # R-CNN: propuestas más atributos transferidos
 
-<div class="cols" style="grid-template-columns: 1fr 1fr; gap: 48px">
-<div>
+<DiagramaRCNN variante="rcnn" style="width: 92%; margin: -6px auto 0" />
 
-Girshick, Donahue, Darrell y Malik (2014), en lugar de millones de ventanas:
+<div class="cols" style="gap: 40px; margin-top: 4px">
+<div class="pequeno">
 
-1. un algoritmo clásico propone **unas 2,000 regiones** que podrían ser objetos;
-2. cada región se recorta, se escala a 224 × 224 y pasa por una **red de ImageNet** con ajuste fino;
-3. sobre esos atributos, una SVM por clase y un ajuste fino de la caja.
+Girshick, Donahue, Darrell y Malik (2014): un algoritmo clásico propone **unas 2,000 regiones**; cada una se deforma a 224 × 224, pasa por una **red de ImageNet** con ajuste fino, y sobre sus atributos una SVM por clase decide qué es.
 
 </div>
-<div>
+<div class="pequeno" v-click>
 
-<v-click>
+R-CNN **es transferencia**: no había suficientes cajas etiquetadas para entrenar una red desde cero. Subió la mAP en PASCAL VOC de 35 % a más de 50 %, pero a **47 segundos por imagen** con VGG-16, en una GPU.
 
-<div class="lema">
-
-R-CNN **es transferencia**: no había suficientes cajas etiquetadas para entrenar una red desde cero.
-
-</div>
-
-</v-click>
-
-<v-click>
-
-<div class="pequeno" style="margin-top: 24px">
-
-Subió la mAP en PASCAL VOC de 35 % a más de 50 %. Pero pasaba 2,000 recortes por la red: **47 segundos por imagen** con VGG-16, en una GPU.
-
-</div>
-
-</v-click>
 </div>
 </div>
 
 <!--
-Búsqueda selectiva (Uijlings et al., 2013) para las propuestas. La mAP en VOC 2010: 35.1 % del mejor sistema anterior (Uijlings et al., también con búsqueda selectiva) contra 53.7 % de R-CNN; con VGG-16 llegó a 66 % en VOC 2007. Los 47 s son de la tabla 4 de Fast R-CNN (Girshick, 2015).
+Búsqueda selectiva (Uijlings et al., 2013) para las propuestas; en el dibujo, las cajas blancas son ilustrativas (las cajas crudas de YOLO antes de la NMS). La mAP en VOC 2010: 35.1 % del mejor sistema anterior (Uijlings et al., también con búsqueda selectiva) contra 53.7 % de R-CNN; con VGG-16 llegó a 66 % en VOC 2007. Los 47 s son de la tabla 4 de Fast R-CNN (Girshick, 2015). Diagrama redibujado a partir de la figura 1 de Girshick et al. (2014).
 -->
 
 ---
 
-# Fast y Faster R-CNN: compartir el cómputo
+# Fast R-CNN: una sola pasada por la red
 
-<div class="cols" style="grid-template-columns: 1fr 1fr; gap: 48px">
-<div>
+<DiagramaRCNN variante="fast" style="width: 92%; margin: -6px auto 0" />
 
-**Fast R-CNN** (Girshick, 2015): pasar la imagen **una sola vez** por la parte convolucional y recortar cada región **del mapa de atributos**, no de la imagen. Una sola red, entrenada de una vez.
-
-<v-click>
-
-**Faster R-CNN** (Ren, He, Girshick y Sun, 2015): las propuestas también las hace una red, sobre el mismo mapa: en cada posición, unas cuantas **cajas ancla** de tamaños y proporciones fijas, y para cada una, «¿hay objeto?» y cómo corregirla.
-
-</v-click>
-</div>
-<div>
-
-<v-click>
-
+<div class="cols" style="gap: 40px; margin-top: 4px">
 <div class="pequeno">
 
-Detectores de **dos etapas**: primero dónde podría haber algo, después qué es. De 47 s a unas **7 imágenes por segundo**, y con más exactitud.
+Girshick (2015): la imagen pasa **una sola vez** por la parte convolucional. Cada región se recorta **del mapa de atributos**, no de la imagen, y se reduce a una rejilla fija de 7 × 7 (*RoI pooling*).
 
 </div>
+<div class="pequeno" v-click>
 
-</v-click>
+Una sola red, entrenada de una vez, da la clase y la caja. Las 2,000 regiones comparten el cómputo caro. Lo que queda lento son las **propuestas**, que siguen saliendo de un algoritmo aparte.
 
-<v-click>
+</div>
+</div>
 
+<!--
+RoI = region of interest. El salto de la VGG-16 hasta conv5_3 es 16 (después de cuatro poolings); el dibujo usa una rejilla gruesa solo para que se vea. Fast R-CNN: 0.3 s por imagen sin contar las propuestas, 146 veces más rápido que R-CNN en la prueba (tabla 4 del artículo). Redibujado a partir de la figura 1 de Girshick (2015).
+-->
+
+---
+
+# Faster R-CNN: las propuestas también las hace la red
+
+<DiagramaRCNN variante="faster" style="width: 92%; margin: -6px auto 0" />
+
+<div class="cols" style="gap: 40px; margin-top: 4px">
 <div class="pequeno">
 
-La parte convolucional, otra vez, es una VGG-16 o una ResNet de ImageNet: el preprocesamiento compartido para todas las regiones.
+Ren, He, Girshick y Sun (2015): sobre el mismo mapa, una pequeña **red de propuestas**. En cada posición, unas cuantas **cajas ancla** de tamaños y proporciones fijas; para cada una, «¿hay objeto?» y cómo moverla.
 
 </div>
+<div class="pequeno" v-click>
 
-</v-click>
+Detector de **dos etapas**: primero dónde podría haber algo, después qué es. De 47 s a unas **7 imágenes por segundo**, y más exacto. La parte convolucional, otra vez, es una red de ImageNet.
+
 </div>
 </div>
+
+<!--
+En el artículo: 3 escalas × 3 proporciones = 9 anclas por posición; la red de propuestas y la de detección comparten las convoluciones. Ren et al. reportan 5 imágenes/s con VGG-16 en una GPU K40; el artículo de YOLO, 7 en una Titan X, que es la cifra de la gráfica de velocidad. Redibujado a partir de las figuras 2 y 3 de Ren et al. (2015).
+-->
 
 ---
 
@@ -614,17 +646,7 @@ El primer YOLO era **menos exacto** que Faster R-CNN, sobre todo con objetos chi
 
 <div class="pequeno">
 
-Las versiones siguientes cerraron la distancia: YOLOv2 y v3 (anclas y varias escalas), y desde 2020 las de Ultralytics. La vigente, **YOLO26** (enero de 2026), se entrena para dar una sola caja por objeto y ya no necesita NMS; la versión nano tiene 2.4 millones de parámetros.
-
-</div>
-
-</v-click>
-
-<v-click>
-
-<div class="pequeno tenue">
-
-Ultralytics publica YOLO con licencia AGPL-3.0: si lo usas en un servicio, tienes que abrir tu código, o pagar una licencia comercial.
+Las versiones siguientes cerraron la distancia sin perder velocidad. Hoy un YOLO pequeño es más exacto que aquel Faster R-CNN y corre en un teléfono.
 
 </div>
 
@@ -633,7 +655,30 @@ Ultralytics publica YOLO con licencia AGPL-3.0: si lo usas en un servicio, tiene
 </div>
 
 <!--
-Cifras de los artículos originales en PASCAL VOC 2007 (ver comentario del componente). Las comparaciones modernas se hacen en COCO con mAP50-95.
+Cifras de los artículos originales en PASCAL VOC 2007 (ver comentario del componente). Las comparaciones modernas se hacen en COCO con mAP50-95. En COCO, Faster R-CNN con VGG-16 tenía 21.9 % de mAP50-95 (Ren et al., 2015); YOLO26n, 40.9 % (documentación de Ultralytics).
+-->
+
+---
+
+# De YOLO a YOLO26: diez años
+
+<LineaYOLO style="width: 100%; margin-top: -10px" />
+
+<div class="cols" style="gap: 40px; margin-top: 2px">
+<div class="pequeno" v-click>
+
+Ideas que van y vienen: las **cajas ancla** llegan en v2 y se van en v8; la **NMS** deja de hacer falta en v10 y en **YOLO26** (enero de 2026), que aprende a dar una sola caja por objeto. La versión nano: 2.4 millones de parámetros.
+
+</div>
+<div class="pequeno" v-click>
+
+El nombre no es de nadie: cada grupo numera a su gusto. Ultralytics publica sus versiones con licencia **AGPL-3.0**: si lo usas en un servicio, tienes que abrir tu código, o pagar una licencia comercial.
+
+</div>
+</div>
+
+<!--
+Fechas: primera publicación (arXiv) o lanzamiento. YOLO26 se presentó en YOLO Vision 2025 y se lanzó el 14 de enero de 2026; además de quitar la NMS, quita la DFL (distribution focal loss) de la cabeza y entrena con MuSGD, una mezcla de SGD y Muon. Joseph Redmon, el autor original, dejó la investigación en visión por computadora en 2020 por los usos militares y de vigilancia de su trabajo: buen tema para discutir.
 -->
 
 ---
@@ -653,7 +698,7 @@ resultados = modelo("foto.jpg")
 
 <div class="pequeno">
 
-En la calle Matamoros: 7 autos, 4 personas y 1 autobús, en unas décimas de segundo en un procesador común. Un Faster R-CNN con ResNet-50 tarda más de 10 segundos en la misma foto y la misma computadora.
+En la calle Matamoros: 7 autos, 4 personas y 1 autobús, en 22 milisegundos en el procesador de una computadora de escritorio. Un Faster R-CNN con ResNet-50 tarda 35 veces más en la misma foto y la misma computadora.
 
 </div>
 
@@ -734,7 +779,7 @@ El ajuste fino tarda del orden de una hora en una GPU T4 de Colab, por eso no lo
 
 **Libretas:** *Transferencia* (ejemplo 4), *Detección de objetos* (ejemplo 5) y, con GPU en Colab, *Ajuste fino de YOLO* (ejemplo 6), todas de la Unidad 6.
 
-**Lectura:** Zhang et al., *Dive into Deep Learning*, capítulos 14.2 y 14.3–14.8; Zeiler y Fergus (ECCV 2014); Yosinski et al. (NeurIPS 2014); Redmon et al., «You Only Look Once» (CVPR 2016).
+**Lectura:** Zhang et al., *Dive into Deep Learning*, capítulos 14.2 y 14.3–14.8; Zeiler y Fergus (ECCV 2014); Yosinski et al. (NeurIPS 2014); Pan y Yang, «A survey on transfer learning» (IEEE TKDE, 2010); Redmon et al., «You Only Look Once» (CVPR 2016).
 
 </div>
 </div>

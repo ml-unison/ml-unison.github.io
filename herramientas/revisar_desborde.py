@@ -29,6 +29,7 @@ MEDIR = """() => {
     const r = e.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
     if (e.closest('svg') && e.tagName.toLowerCase() !== 'svg') continue;  // lo de adentro lo recorta el propio SVG
+    if (e.tagName.toLowerCase() === 'svg' && e.parentElement.closest('svg')) continue;  // SVG anidado (recortes): también
     if (e.closest('.katex-mathml')) continue;                             // MathML oculto de KaTeX
     const st = getComputedStyle(e);
     if (st.visibility === 'hidden' || st.opacity === '0' || st.position === 'fixed') continue;
@@ -42,7 +43,7 @@ def servir(directorio):
     class Callado(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
     h = functools.partial(Callado, directory=str(directorio))
-    s = socketserver.TCPServer(('127.0.0.1', 0), h)
+    s = socketserver.ThreadingTCPServer(('127.0.0.1', 0), h)   # el navegador pide varios archivos a la vez
     threading.Thread(target=s.serve_forever, daemon=True).start()
     return s
 

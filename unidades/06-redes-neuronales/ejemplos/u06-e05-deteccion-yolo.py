@@ -2,6 +2,11 @@
 # jupyter:
 #   jupytext:
 #     formats: ipynb,py:percent
+#     text_representation:
+#       extension: .py
+#       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.19.6
 #   kernelspec:
 #     display_name: Python 3
 #     language: python
@@ -463,7 +468,7 @@ plt.tight_layout()
 plt.show()
 
 # %% [markdown]
-# En una o dos décimas de segundo por foto, en CPU y sin haber entrenado nada, el modelo encuentra los autos, el autobús, las personas y los semáforos. También se ven sus límites: en la foto de la Universidad deja ir casi todos los autos del fondo y a las personas del parque (la foto se reduce a 640 pixeles de ancho y esos objetos quedan de unos cuantos pixeles), y la clase `truck` de COCO mezcla camiones de carga con camionetas *pick-up*, que aquí traducimos como «camioneta».
+# En una fracción de segundo por foto, en CPU y sin haber entrenado nada, el modelo encuentra los autos, el autobús, las personas y los semáforos. También se ven sus límites: en la foto de la Universidad deja ir casi todos los autos del fondo y a las personas del parque (la foto se reduce a 640 pixeles de ancho y esos objetos quedan de unos cuantos pixeles), y la clase `truck` de COCO mezcla camiones de carga con camionetas *pick-up*, que aquí traducimos como «camioneta».
 #
 # ## 7. Contra un detector de dos etapas
 #
@@ -524,7 +529,7 @@ plt.tight_layout()
 plt.show()
 
 # %% [markdown]
-# En esta computadora (CPU, 2 hilos), YOLO26n tarda una o dos décimas de segundo por foto; el Faster R-CNN con MobileNetV3, entre 2 y 3 segundos, y el de ResNet-50 v2, más de 10 segundos, con 17 veces más parámetros que YOLO26n. A cambio, el modelo grande encuentra muchas más cosas con confianza mayor que 0.5: 123 detecciones en las tres fotos contra 20 de YOLO26n, sobre todo autos lejanos y personas pequeñas (74 en la foto de la Universidad). No todas son aciertos: en la calle Matamoros llama «tren» al autobús desde el que se tomó la foto. Los tiempos cambian de una computadora a otra, y aun de una corrida a otra si hay otros programas usando la CPU; lo que no cambia es el orden: YOLO26n es decenas de veces más rápido.
+# En la computadora donde se prepararon las láminas (una Mac Mini M4, en CPU), YOLO26n tarda unos 20 milisegundos por foto; el Faster R-CNN con MobileNetV3, unos 0.2 segundos (10 veces más), y el de ResNet-50 v2, unos 0.8 segundos (35 veces más), con 17 veces más parámetros que YOLO26n. En una CPU más modesta, como la de Colab, todo tarda varias veces más. A cambio, el modelo grande encuentra muchas más cosas con confianza mayor que 0.5: 123 detecciones en las tres fotos contra 20 de YOLO26n, sobre todo autos lejanos y personas pequeñas (74 en la foto de la Universidad). No todas son aciertos: en la calle Matamoros llama «tren» al autobús desde el que se tomó la foto. Los tiempos cambian de una computadora a otra, y aun de una corrida a otra si hay otros programas usando la CPU; lo que no cambia es el orden: YOLO26n es decenas de veces más rápido.
 #
 # Las confianzas de dos modelos distintos no están en la misma escala (cada uno se calibra a su manera), así que contar cajas por arriba de 0.5 es una comparación gruesa. La comparación seria es la mAP en un conjunto etiquetado como COCO, que ya reportan los autores: 40.9 para YOLO26n, 32.8 para el Faster R-CNN con MobileNetV3 y 46.7 para el de ResNet-50 v2 (mAP50-95 en el conjunto de validación de COCO 2017, según la documentación de Ultralytics y de torchvision).
 
@@ -543,7 +548,7 @@ plt.show()
 # - La IoU, $|A \cap B| / |A \cup B|$, compara cajas; con un umbral (0.5) define qué es un acierto, y la mAP resume la curva de precisión contra exhaustividad de cada clase (mAP50-95 promedia diez umbrales).
 # - La ventana deslizante clasifica decenas de miles de recortes; R-CNN usó 2,000 propuestas y atributos de una red de ImageNet (transferencia); Fast y Faster R-CNN compartieron el cómputo; YOLO lo hizo en una sola pasada.
 # - La supresión de no máximos elimina las detecciones repetidas; YOLO26 aprende a no producirlas.
-# - Usar un detector moderno preentrenado son tres líneas y una o dos décimas de segundo por imagen en CPU; un detector de dos etapas grande encuentra más objetos chicos, pero tarda decenas de veces más.
+# - Usar un detector moderno preentrenado son tres líneas y una fracción de segundo por imagen en CPU; un detector de dos etapas grande encuentra más objetos chicos, pero tarda decenas de veces más.
 #
 # *Referencias:* P. Viola y M. Jones, «Rapid object detection using a boosted cascade of simple features», CVPR (2001). N. Dalal y B. Triggs, «Histograms of oriented gradients for human detection», CVPR (2005). R. Girshick, J. Donahue, T. Darrell y J. Malik, «Rich feature hierarchies for accurate object detection and semantic segmentation», CVPR (2014). R. Girshick, «Fast R-CNN», ICCV (2015). S. Ren, K. He, R. Girshick y J. Sun, «Faster R-CNN: Towards real-time object detection with region proposal networks», NeurIPS (2015). J. Redmon, S. Divvala, R. Girshick y A. Farhadi, «You Only Look Once: Unified, real-time object detection», CVPR (2016). T.-Y. Lin et al., «Microsoft COCO: Common objects in context», ECCV (2014). Documentación de Ultralytics YOLO26: <https://docs.ultralytics.com/models/yolo26/>. Detectores de torchvision: <https://pytorch.org/vision/stable/models.html#object-detection>.
 

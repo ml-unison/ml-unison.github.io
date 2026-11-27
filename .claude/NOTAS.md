@@ -82,8 +82,10 @@ node herramientas/construir.mjs        # todo a _construccion/
 1. **U6 secuencias publicada (2026-11-27, `main` en `44c23ee`).** Cifras rehechas en la Mac Mini
    (2026-11-25; `u06_05` y `u06_06` reproducibles), traductor e08 con **4 épocas** (BLEU 43.8 / 55.7 / 55.1),
    `LSTMUnidades.vue` elige las unidades por propiedad. El profesor aprobó `u06-05`, `u06-06` y `u06-07`.
-   Siguiente: `u06-04` (lámina 4 interactiva, definición de transferencia, R-CNN/Fast/Faster con diagramas,
-   YOLO de v1 a YOLO26), ya planeado.
+   **`u06-04` mejorada (2026-11-27), en la vista previa, falta revisión del profesor:** explorador de capas
+   interactivo (lámina 4, `ExploradorCapas.vue`: 16 canales por capa, 4 elegidos y 12 al azar), definición
+   de transferir (fuente y destino, Pan y Yang 2010), R-CNN, Fast y Faster R-CNN en tres láminas con
+   `DiagramaRCNN.vue`, y línea del tiempo de YOLO (`LineaYOLO.vue`). `u06_04` regenerado en la Mac Mini.
    **Regla nueva:** las cifras de las láminas se generan en la Mac Mini. Si se regenera un módulo de redes en
    otra máquina, cambian (sobre todo la LSTM por dentro y las alineaciones del traductor).
 2. U6 temas 3 y 4 ya publicados. Pendiente: correr en Colab con GPU
@@ -173,8 +175,9 @@ de las ideas, sin ejemplos). Desde entonces:
   `revisar_desborde.py [u06]` (nada se sale). Además, capturas con Chrome headless a 1280×720 con URL
   `#/N?clicks=10` y revisarlas una por una. Chrome headless tiene ancho mínimo de 500 px.
   `revisar_desborde.py` lee el total de láminas en `#/4`; si esa lámina no tiene pie, revisa 0 láminas.
-  En la Mac Mini, `revisar_desborde.py u06` (varias presentaciones seguidas) da falsos positivos al azar;
-  correrlo por presentación (`u06-05`, `u06-06`, …) da el resultado correcto.
+  Sus falsos positivos al azar (y las corridas con «0 láminas revisadas») venían de su servidor local de
+  un solo hilo: el navegador pide varios archivos a la vez y algunos fallaban. Desde el 2026-11-27 usa
+  `ThreadingTCPServer` y la U6 completa en lote sale limpia. También ignora los SVG anidados (recortes).
 - **Nueva presentación:** crear el `.md` con `browserExporter: true` y registrarla en
   `sitio/src/datos/materiales.ts`.
 - **Quizzes:** `quizzes/banco/uNN.yml`, solo LaTeX estándar (sin macros de las láminas). Exportar a

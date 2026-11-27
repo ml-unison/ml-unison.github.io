@@ -33,6 +33,10 @@ Primera sesión en la Mac Mini. Objetivo: rehacer en una sola máquina las cifra
   láminas cambiadas, pytest, exportación de quizzes y construcción.
 - Pendiente: revisión del profesor de u06-05/06/07, commit y push a la vista previa, merge a `main`; luego u06-04.
 
+**2026-11-27 (continuación).** Commit `44c23ee` a `rediseno-2027`; vista previa y Verificar en verde (las libretas
+corren completas en CI en 9 min). El profesor aprobó y se hizo merge a `main` (avance rápido, sin conflictos);
+Publicar sitio y Verificar en verde. Siguiente: `u06-04`.
+
 ## 2026-11-19 · Linux (`~/Documentos/Cursos/RdP-LCC/`)
 
 La sesión del 2026-11-09 anticipaba una computadora nueva, pero se siguió en esta Linux.

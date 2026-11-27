@@ -1,6 +1,6 @@
 # Notas para continuar el trabajo con Claude Code
 
-Última actualización: 2026-11-25. Este archivo está en un **repositorio público**: aquí no van
+Última actualización: 2026-11-27. Este archivo está en un **repositorio público**: aquí no van
 soluciones, enunciados de exámenes ni tokens. Lo privado vive en `ml-unison/soluciones`.
 
 Al empezar una sesión en otra computadora, pídele a Claude: *«Lee `.claude/NOTAS.md` y
@@ -79,13 +79,11 @@ node herramientas/construir.mjs        # todo a _construccion/
 
 ## 3. Qué falta / siguientes pasos
 
-1. **Cifras de la U6 (secuencias) rehechas en la Mac Mini (2026-11-25).** `u06_05` y `u06_06` regenerados
-   (reproducibles: dos corridas dan JSON idénticos), libretas e07 y e08 ejecutadas completas, textos de libretas,
-   láminas y quiz actualizados. El traductor (e08) entrena ahora **4 épocas** (BLEU 43.8 / 55.7 / 55.1).
-   `LSTMUnidades.vue` elige las unidades por propiedad, no por índice. Falta:
-   1. Revisión del profesor de `u06-05`, `u06-06` y `u06-07`; luego merge a `main` cuando lo apruebe.
-   2. Después, `u06-04` (lámina 4 interactiva, definición de transferencia, R-CNN/Fast/Faster con diagramas,
-      YOLO de v1 a YOLO26), ya planeado.
+1. **U6 secuencias publicada (2026-11-27, `main` en `44c23ee`).** Cifras rehechas en la Mac Mini
+   (2026-11-25; `u06_05` y `u06_06` reproducibles), traductor e08 con **4 épocas** (BLEU 43.8 / 55.7 / 55.1),
+   `LSTMUnidades.vue` elige las unidades por propiedad. El profesor aprobó `u06-05`, `u06-06` y `u06-07`.
+   Siguiente: `u06-04` (lámina 4 interactiva, definición de transferencia, R-CNN/Fast/Faster con diagramas,
+   YOLO de v1 a YOLO26), ya planeado.
    **Regla nueva:** las cifras de las láminas se generan en la Mac Mini. Si se regenera un módulo de redes en
    otra máquina, cambian (sobre todo la LSTM por dentro y las alineaciones del traductor).
 2. U6 temas 3 y 4 ya publicados. Pendiente: correr en Colab con GPU

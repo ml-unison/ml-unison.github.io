@@ -48,8 +48,9 @@ revisar en la vista previa.
   Faster R-CNN con `DiagramaRCNN.vue` (redibujados de los artículos, sobre la foto de Matamoros) y
   «De YOLO a YOLO26» con `LineaYOLO.vue` (fechas verificadas; YOLO26 se lanzó el 14 de enero de 2026).
 - `revisar_desborde.py`: servidor con hilos (era la causa de los falsos positivos en lote) y SVG anidados.
+- Commit `04ae31a`; vista previa y Verificar en verde. El profesor aprobó y se hizo merge a `main`
+  (avance rápido); Publicar sitio y Verificar en verde.
 - Verificado: KaTeX, pytest, desbordes de toda la U6 en lote, capturas y clics del explorador.
-- Pendiente: revisión del profesor de u06-04; luego merge.
 
 ## 2026-11-19 · Linux (`~/Documentos/Cursos/RdP-LCC/`)
 

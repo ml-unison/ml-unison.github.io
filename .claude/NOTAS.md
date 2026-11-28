@@ -82,7 +82,7 @@ node herramientas/construir.mjs        # todo a _construccion/
 1. **U6 secuencias publicada (2026-11-27, `main` en `44c23ee`).** Cifras rehechas en la Mac Mini
    (2026-11-25; `u06_05` y `u06_06` reproducibles), traductor e08 con **4 épocas** (BLEU 43.8 / 55.7 / 55.1),
    `LSTMUnidades.vue` elige las unidades por propiedad. El profesor aprobó `u06-05`, `u06-06` y `u06-07`.
-   **`u06-04` mejorada (2026-11-27), en la vista previa, falta revisión del profesor:** explorador de capas
+   **`u06-04` mejorada y publicada (2026-11-27, `04ae31a` en `main`, aprobada por el profesor):** explorador de capas
    interactivo (lámina 4, `ExploradorCapas.vue`: 16 canales por capa, 4 elegidos y 12 al azar), definición
    de transferir (fuente y destino, Pan y Yang 2010), R-CNN, Fast y Faster R-CNN en tres láminas con
    `DiagramaRCNN.vue`, y línea del tiempo de YOLO (`LineaYOLO.vue`). `u06_04` regenerado en la Mac Mini.

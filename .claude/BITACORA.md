@@ -52,6 +52,12 @@ revisar en la vista previa.
   (avance rápido); Publicar sitio y Verificar en verde.
 - Verificado: KaTeX, pytest, desbordes de toda la U6 en lote, capturas y clics del explorador.
 
+**2026-11-28 · u06-07 rehecha.** El profesor pidió rediseñar por completo la presentación de LLM (la anterior
+no tenía hilo conductor). Nueva estructura de 25 láminas con «la receta» en cuatro pasos y la pregunta del
+«ferrocarril» como hilo; tokenizador BPE entrenado con el Quijote (con 5,000 uniones: ·fer|ro|car|ril; 21,733
+palabras distintas, 4 % de palabras nuevas en validación). Quiz u06-p32 ahora es de BPE. Verificado: KaTeX,
+pytest, desbordes y capturas. Commit a `rediseno-2027` para la vista previa; falta revisión del profesor.
+
 ## 2026-11-19 · Linux (`~/Documentos/Cursos/RdP-LCC/`)
 
 La sesión del 2026-11-09 anticipaba una computadora nueva, pero se siguió en esta Linux.

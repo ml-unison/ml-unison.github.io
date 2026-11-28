@@ -71,8 +71,7 @@ node herramientas/construir.mjs        # todo a _construccion/
     `u06-05-recurrentes-lstm` (RNN desenrollada, BPTT con números, LSTM compuerta por compuerta, qué guarda
     la celda, GRU), `u06-06-atencion-transformers` (traductor español→inglés con libreta nueva `e08` y
     datos de Tatoeba; seq2seq, cuello de botella, Bahdanau, QKV, *Attention is all you need*, transformer
-    del Quijote) y `u06-07-modelos-lenguaje-grandes` (escala, RLHF, razonamiento, RL con recompensas
-    verificables, automejora, mezcla de expertos, agentes, «¿loro estocástico?»). Quiz u06 p27–p34.
+    del Quijote) y `u06-07-modelos-lenguaje-grandes` (rehecha el 2026-11-28, ver §3). Quiz u06 p27–p34.
 - **Examen intermedio 2026-2** (privado, `../soluciones/examenes/intermedio-2026-2/`): los 4 exámenes
   (A–D, dos problemas cada uno) están redactados, con material verificado y notas para calificar en su
   `README.md`. Falta confirmar con el profesor la versión final y cuándo se aplica en Teams.
@@ -88,6 +87,14 @@ node herramientas/construir.mjs        # todo a _construccion/
    `DiagramaRCNN.vue`, y línea del tiempo de YOLO (`LineaYOLO.vue`). `u06_04` regenerado en la Mac Mini.
    **Regla nueva:** las cifras de las láminas se generan en la Mac Mini. Si se regenera un módulo de redes en
    otra máquina, cambian (sobre todo la LSTM por dentro y las alineaciones del traductor).
+   **`u06-07` rehecha desde cero (2026-11-28), en la vista previa, falta revisión del profesor.** El
+   profesor dijo que la versión anterior eran «parches» sin hilo y difícil para dar clase. Nueva: 25
+   láminas, hilo «la receta» (tokens → escala → conversar → pensar y actuar, `RecetaLLM.vue`) y la misma
+   pregunta en cada paso, «¿cuántas erres tiene ferrocarril?» (`Ferrocarril.vue`, respuestas ilustrativas).
+   BPE propio sobre el Quijote (`u06_07.py` → `u06-07.json`, `TokensBPE.vue`); `EscalaModelos.vue`,
+   `LeyEscala.vue`, `ChatDocumento.vue`. Se quitaron mezcla de expertos, automejora, SWE-bench, varios
+   agentes y logros 2025–26; el «loro estocástico» pasó al cierre. Quiz p32 (MoE) cambiada por una de BPE.
+   `MezclaExpertos.vue` quedó sin usar.
 2. U6 temas 3 y 4 ya publicados. Pendiente: correr en Colab con GPU
    `u06-e06-yolo-trigo` y subir su `resultados_yolo_trigo.json` si se quieren sus cifras en la lámina
    del trigo. Las fotos de `datos/fotos/` y `rdp.datos.archivo` ya están en `main`, así que Colab las encuentra.

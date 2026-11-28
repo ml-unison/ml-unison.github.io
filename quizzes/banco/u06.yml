@@ -349,13 +349,20 @@ preguntas:
   explicacion: |
     El renglón $t$ de la matriz son los pesos $\alpha_{ts}$ de la posición $t$ sobre todas las demás. A cambio del costo $O(n^2)$, cualquier par de posiciones está a un solo paso, y todo se calcula en paralelo.
 - id: u06-p32
-  tipo: numerica
+  tipo: opcion
   enunciado: |
-    Una capa de mezcla de expertos tiene 64 expertos MLP de 50 millones de parámetros cada uno, y el enrutador elige 2 por token. ¿Cuántos millones de parámetros de expertos se **usan** para procesar cada token? (Ignora el enrutador.)
-  respuesta: 100
-  tolerancia: 0
+    Un tokenizador BPE se entrena con un texto que usa 91 caracteres distintos. ¿Qué hace en cada paso, y cuántos tokens tiene su vocabulario después de 5,000 pasos?
+  opciones:
+  - texto: Une en un token nuevo el par de tokens vecinos más frecuente del texto; queda un vocabulario de 5,091 tokens.
+    correcta: true
+  - texto: Une el par de tokens vecinos más frecuente; el vocabulario sigue siendo de 91 tokens, porque solo cambia cómo se agrupan.
+    retro: Cada unión agrega un token al vocabulario (y los 91 originales se quedan).
+  - texto: Agrega al vocabulario la palabra completa más frecuente que todavía no esté; queda de 5,091 tokens.
+    retro: BPE no trabaja con palabras completas sino con pares de tokens vecinos; las palabras frecuentes se forman solas tras varias uniones.
+  - texto: Separa la palabra más frecuente en sus letras; queda de 5,000 tokens.
+    retro: BPE va de las letras hacia pedazos más grandes, uniendo, no separando.
   explicacion: |
-    Se calculan solo los 2 expertos elegidos: $2 \times 50 = 100$ millones, aunque la capa tenga $64 \times 50 = 3{,}200$ millones. Por eso un modelo como DeepSeek-V3 tiene 671,000 millones de parámetros, pero activa unos 37,000 millones por token.
+    BPE empieza con las letras como tokens, cuenta cada par de tokens vecinos y une el más frecuente; cada unión agrega un token, así que quedan $91 + 5{,}000 = 5{,}091$. En el *Quijote*, con 5,000 uniones «ferrocarril» se parte en «·fer», «ro», «car», «ril»: el modelo no ve sus letras.
 - id: u06-p33
   tipo: opcion
   enunciado: |

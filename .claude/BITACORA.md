@@ -56,7 +56,8 @@ revisar en la vista previa.
 no tenía hilo conductor). Nueva estructura de 25 láminas con «la receta» en cuatro pasos y la pregunta del
 «ferrocarril» como hilo; tokenizador BPE entrenado con el Quijote (con 5,000 uniones: ·fer|ro|car|ril; 21,733
 palabras distintas, 4 % de palabras nuevas en validación). Quiz u06-p32 ahora es de BPE. Verificado: KaTeX,
-pytest, desbordes y capturas. Commit a `rediseno-2027` para la vista previa; falta revisión del profesor.
+pytest, desbordes y capturas. Commit `3b05ec1`; vista previa en verde, el profesor aprobó y se hizo merge a `main`
+(avance rápido); Publicar sitio y Verificar en verde.
 
 ## 2026-11-19 · Linux (`~/Documentos/Cursos/RdP-LCC/`)
 

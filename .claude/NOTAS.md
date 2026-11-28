@@ -87,7 +87,7 @@ node herramientas/construir.mjs        # todo a _construccion/
    `DiagramaRCNN.vue`, y línea del tiempo de YOLO (`LineaYOLO.vue`). `u06_04` regenerado en la Mac Mini.
    **Regla nueva:** las cifras de las láminas se generan en la Mac Mini. Si se regenera un módulo de redes en
    otra máquina, cambian (sobre todo la LSTM por dentro y las alineaciones del traductor).
-   **`u06-07` rehecha desde cero (2026-11-28), en la vista previa, falta revisión del profesor.** El
+   **`u06-07` rehecha desde cero y publicada (2026-11-28, `3b05ec1` en `main`, aprobada por el profesor).** El
    profesor dijo que la versión anterior eran «parches» sin hilo y difícil para dar clase. Nueva: 25
    láminas, hilo «la receta» (tokens → escala → conversar → pensar y actuar, `RecetaLLM.vue`) y la misma
    pregunta en cada paso, «¿cuántas erres tiene ferrocarril?» (`Ferrocarril.vue`, respuestas ilustrativas).

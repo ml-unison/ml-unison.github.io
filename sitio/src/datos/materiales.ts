@@ -136,6 +136,7 @@ export const materiales: Record<string, Material> = {
       'Derivar y usar $\\rho\\sigma^2 + \\frac{1-\\rho}{B}\\sigma^2$ para explicar por qué funcionan el bagging y los bosques, y elegir sus hiperparámetros con el error fuera de la bolsa.',
       'Derivar el voto de AdaBoost, los pseudo-residuos y el peso y la ganancia de una hoja en XGBoost, y programar gradient boosting desde cero.',
       'Entrenar y ajustar modelos de boosting (tasa de aprendizaje, número de árboles, parada temprana) y detectar fugas de información antes de comparar modelos.',
+      'Distinguir un modelo interpretable (que se lee completo) de una explicación post hoc de una caja negra, y reconocer los pocos modelos que son interpretables.',
       'Calcular e interpretar la importancia por permutación, la dependencia parcial y las curvas ICE, y reconocer cómo las afectan los atributos correlacionados.',
       'Definir los valores de Shapley por sus axiomas, calcularlos por enumeración y explicar predicciones con SHAP, distinguiendo explicar el modelo de explicar el mundo.',
     ],
@@ -143,7 +144,7 @@ export const materiales: Record<string, Material> = {
       { id: 'u05-01-arboles', titulo: 'Árboles de decisión', descripcion: 'Cómo un árbol parte el espacio con preguntas de sí o no: impureza, el algoritmo voraz CART, árboles de regresión, poda por costo–complejidad y por qué los árboles son inestables.' },
       { id: 'u05-02-bosques', titulo: 'Bagging y bosques aleatorios', descripcion: 'Por qué promediar árboles reduce la varianza (y cuánto no), bootstrap, bagging, bosques aleatorios, error fuera de la bolsa e importancia de atributos.' },
       { id: 'u05-03-boosting', titulo: 'Boosting: de AdaBoost a XGBoost, LightGBM y CatBoost', descripcion: 'Pesos que se concentran en los errores, pseudo-residuos y descenso por gradiente en el espacio de funciones, parada temprana, y lo que hay dentro de XGBoost, LightGBM y CatBoost.' },
-      { id: 'u05-04-interpretabilidad', titulo: 'Interpretabilidad: qué aprendió el modelo', descripcion: 'Por qué y cómo mirar dentro de un modelo: del asma que «protegía» a los valores de Shapley, con sus límites.' },
+      { id: 'u05-04-interpretabilidad', titulo: 'Interpretabilidad y explicabilidad', descripcion: 'Del asma que «protegía» a los modelos que se pueden leer (lineales esparsos, árboles chicos, puntajes, aditivos) y, cuando no se puede, a explicar la caja negra con permutación, dependencia parcial y valores de Shapley.' },
     ],
     libretas: [
       { ruta: 'unidades/05-arboles-ensambles/ejemplos/u05-e01-arboles.ipynb', titulo: 'Árboles de decisión: de los pingüinos a las bicicletas', descripcion: 'Un árbol de clasificación desde cero con Gini y árboles de regresión podados con validación cruzada que les ganan a los modelos lineales de la Unidad 4.' },

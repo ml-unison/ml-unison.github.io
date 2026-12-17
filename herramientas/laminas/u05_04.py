@@ -137,6 +137,34 @@ def datos() -> dict:
     pasos = np.r_[[np.log(1.1)] * 3, np.ones(len(efecto) - 3)]
     nombres_lin = [n.split("__")[1] for n in coef.index[:len(escalas)]]
     out["efectos_lineal"] = {n: round(float(100 * (np.exp(e * p) - 1)), 1) for n, e, p in zip(nombres_lin, efecto, pasos)}
+    # el barrio en el modelo lineal: un factor por barrio, relativo al barrio típico (mediana de los factores)
+    c_barrio = coef.iloc[len(escalas):]
+    c_barrio = c_barrio - np.median(c_barrio)
+    nombres_b = [n.split("barrio_nombre_")[1] for n in c_barrio.index]
+    orden_b = np.argsort(c_barrio.to_numpy())
+    out["barrio_lineal"] = {"n": len(c_barrio), "min": [nombres_b[orden_b[0]], round(float(np.exp(c_barrio.iloc[orden_b[0]])), 2)],
+                            "max": [nombres_b[orden_b[-1]], round(float(np.exp(c_barrio.iloc[orden_b[-1]])), 2)]}
+
+    # ===== un árbol chico: interpretable, pero mucho peor
+    from sklearn.tree import DecisionTreeRegressor
+
+    arboles = []
+    for prof in (2, 3, 4):
+        t = DecisionTreeRegressor(max_depth=prof, random_state=SEMILLA)
+        e_cv = -cross_val_score(t, X_tr, y_tr, cv=cv, scoring="neg_root_mean_squared_error")
+        t.fit(X_tr, y_tr)
+        arboles.append({"prof": prof, "hojas": int(t.get_n_leaves()), "cv": round(float(e_cv.mean()), 3),
+                        "prueba": round(float(root_mean_squared_error(y_te, t.predict(X_te))), 3)})
+        if prof == 3:
+            arbol = t
+    tr = arbol.tree_
+    nodos = []
+    for k in range(tr.node_count):
+        hoja = tr.children_left[k] == -1
+        nodos.append({"atr": None if hoja else ATR[tr.feature[k]], "umbral": None if hoja else round(float(tr.threshold[k]), 1),
+                      "izq": int(tr.children_left[k]), "der": int(tr.children_right[k]), "n": int(tr.n_node_samples[k]),
+                      "precio": round(float(np.exp(tr.value[k].ravel()[0]) / 1000), 0)})
+    out["arbol_chico"] = {"arboles": arboles, "nodos": nodos}
 
     # ===== importancia por permutación (original y con la gemela)
     imp = _importancia_permutacion(gb, X_te, y_te)

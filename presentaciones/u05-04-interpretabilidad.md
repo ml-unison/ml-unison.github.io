@@ -1,9 +1,9 @@
 ---
 theme: none
-title: "Interpretabilidad: qué aprendió el modelo"
+title: "Interpretabilidad y explicabilidad"
 unidad: Unidad 5
 layout: portada
-subtitulo: "Importancia por permutación, dependencia parcial y valores de Shapley, con las casas de Ames"
+subtitulo: "Modelos que se pueden leer y explicaciones de cajas negras, con las casas de Ames"
 fecha: 2026-2
 canvasWidth: 1280
 aspectRatio: 16/9
@@ -25,7 +25,7 @@ info: |
   Reconocimiento de Patrones · Unidad 5 · Licenciatura en Ciencias de la Computación, Universidad de Sonora.
 ---
 
-# Interpretabilidad: qué aprendió el modelo
+# Interpretabilidad y explicabilidad
 
 ---
 layout: pregunta
@@ -53,7 +53,7 @@ fuente: G. F. Cooper et al., Artificial Intelligence in Medicine 9 (1997); R. Ca
 
 # El asma que «protegía»
 
-A mediados de los noventa se entrenaron varios modelos para estimar el riesgo de muerte de pacientes con neumonía y decidir a quién internar. Un sistema de reglas aprendió: **tener asma ⇒ menor riesgo**.
+A mediados de los noventa se entrenaron varios modelos para estimar el riesgo de muerte de pacientes con neumonía y decidir a quién internar. Uno era un sistema de **reglas**, y se podía leer: **tener asma ⇒ menor riesgo**.
 
 <v-click>
 
@@ -63,17 +63,17 @@ Era cierto en los datos: a los pacientes con asma se les internaba de inmediato,
 
 <v-click>
 
-Las redes neuronales del proyecto eran más exactas y **no se usaron**: nadie podía revisar qué habían aprendido. Veinte años después, Caruana et al. encontraron la misma regla con un modelo interpretable.
+Las redes neuronales del proyecto eran más exactas y **no se usaron**: nadie podía leer si habían aprendido lo mismo. Veinte años después, Caruana et al. ajustaron un modelo aditivo, que también se lee, y la regla volvió a aparecer.
 
 </v-click>
 
 <!--
-El modelo no está "mal": describe correctamente los datos. El problema es que los datos son el resultado de una política de tratamiento, y el modelo se iba a usar para cambiar esa política. Es un sesgo que ninguna métrica de prueba delata. Caruana et al. usaron modelos aditivos generalizados con interacciones de pares (GA2M) y encontraron además que el dolor de pecho y las enfermedades del corazón también "bajaban" el riesgo, por la misma razón.
+El modelo no está "mal": describe correctamente los datos. El problema es que los datos son el resultado de una política de tratamiento, y el modelo se iba a usar para cambiar esa política. Es un sesgo que ninguna métrica de prueba delata. Lo importante para hoy: la regla se encontró porque el modelo de reglas se podía leer completo. Caruana et al. usaron modelos aditivos generalizados con interacciones de pares (GA2M) y encontraron además que el dolor de pecho y las enfermedades del corazón también "bajaban" el riesgo, por la misma razón.
 -->
 
 ---
 
-# ¿Para qué interpretar un modelo?
+# ¿Para qué entender qué aprendió un modelo?
 
 <div class="cols" style="grid-template-columns: 1fr 1fr; gap: 56px">
 <div>
@@ -90,15 +90,61 @@ El modelo no está "mal": describe correctamente los datos. El problema es que l
 </div>
 <div v-click>
 
-**Global o local.** Una explicación global describe el modelo completo («la calidad es lo que más pesa»); una local explica una predicción («esta casa vale 267 mil porque…»).
+Hay dos caminos, y no son lo mismo:
 
-**Por diseño o *post hoc*.** Un modelo lineal o un árbol chico se leen directamente. Las explicaciones *post hoc* se calculan después, mirando la caja negra desde afuera: son **aproximaciones** de lo que hace.
+1. Usar un modelo que **se pueda leer** completo, como el sistema de reglas del asma.
+2. Usar un modelo que no se puede leer, como las redes del proyecto, y **explicarlo desde afuera** después de entrenarlo.
+
+El primero se llama **interpretabilidad**; el segundo, **explicabilidad**.
 
 </div>
 </div>
 
 <!--
-Todo lo que veremos hoy es post hoc: funciona para cualquier modelo, pero hay que recordar que es una descripción del modelo, no el modelo.
+Preguntar: ¿qué camino tomaron en el hospital? El primero: se quedaron con lo que podían leer. Hoy vemos los dos, en ese orden: no tiene sentido hablar de explicar una caja negra sin saber antes qué es un modelo que no la necesita.
+-->
+
+---
+
+# Dos palabras, dos cosas distintas
+
+<div class="cols" style="grid-template-columns: 1fr 1fr; gap: 56px">
+<div>
+
+### Interpretabilidad
+
+Es una propiedad **del modelo**: una persona puede leerlo completo y seguir cómo produce cada predicción.
+
+<v-click>
+
+No hace falta nada más: **el modelo es la explicación**, y es exacta por construcción. Lo que se lee es lo que el modelo hace, para todos los datos.
+
+</v-click>
+
+</div>
+<div v-click>
+
+### Explicabilidad
+
+El modelo **no** se puede leer: 600 árboles, o millones de pesos. Después de entrenarlo se calcula **otro objeto** (un número por atributo, una curva, un reparto) que resume un aspecto de él.
+
+<v-click>
+
+Es una explicación ***post hoc***: un **resumen** del modelo, no el modelo. Muchos modelos distintos dan el mismo resumen, y dos explicaciones del mismo modelo pueden no coincidir.
+
+</v-click>
+
+</div>
+</div>
+
+<div v-click class="nota">
+
+En muchos textos y bibliotecas las dos palabras se usan como sinónimos (Molnar, 2022, lo advierte). Aquí seguimos a Rudin (2019): un modelo interpretable no necesita que lo expliquen, y explicar una caja negra no la vuelve interpretable.
+
+</div>
+
+<!--
+Ésta es la idea central de la clase. Insistir: interpretabilidad es una propiedad del modelo; explicabilidad es algo que se le agrega desde afuera a un modelo que no la tiene. Las siglas XAI (explainable AI) se refieren casi siempre al segundo camino. La confusión de términos es real en la literatura: Doshi-Velez y Kim (2017) definen interpretabilidad de manera muy amplia; Lipton (2018) separa la transparencia del modelo de las explicaciones post hoc, que es la distinción que usamos aquí.
 -->
 
 ---
@@ -110,8 +156,8 @@ Todo lo que veremos hoy es post hoc: funciona para cualquier modelo, pero hay qu
 
 - 1,456 ventas de casas de Ames, Iowa (2006–2010); 1,164 para entrenar y 292 de prueba.
 - 12 atributos legibles: área habitable, calidad general, año de construcción, sótano, cochera, terreno, baños, barrio…
-- Predecimos $\ln(\text{precio})$: el error se lee como error relativo y las explicaciones, como **factores**.
-- Modelo: *gradient boosting* (LightGBM, 600 árboles de 8 hojas). Rival: regresión ridge.
+- Predecimos $\ln(\text{precio})$: el error se lee como error relativo, y los efectos, como **factores**.
+- Dos modelos: una regresión **ridge**, y *gradient boosting* (LightGBM, 600 árboles de 8 hojas).
 
 </div>
 <div>
@@ -127,19 +173,7 @@ Todo lo que veremos hoy es post hoc: funciona para cualquier modelo, pero hay qu
 </div>
 
 <!--
-La partición entrenamiento/prueba es fija (80/20). El barrio entra al boosting como el precio mediano de su barrio en entrenamiento (codificación por la respuesta, solo con entrenamiento). Las áreas, en metros cuadrados.
--->
-
----
-layout: cita
-autor: C. Rudin, Nature Machine Intelligence 1 (2019)
-nota: "En Ames, la regresión ridge empata con el boosting, y sus coeficientes ya son la explicación: con todo lo demás fijo, un punto más de calidad sube el precio 6.7 %, y un 10 % más de área, 3.6 %. Aun así, aprendamos a abrir la caja negra: no siempre empatan."
----
-
-*Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead.*
-
-<!--
-El título del artículo es la tesis. Rudin argumenta que en datos tabulares con atributos bien construidos, los modelos interpretables suelen empatar con las cajas negras, y que las explicaciones post hoc pueden ser engañosas. Aquí lo comprobamos: empate. La moraleja práctica es siempre probar el modelo interpretable antes.
+La partición entrenamiento/prueba es fija (80/20). El barrio entra al boosting como el precio mediano de su barrio en entrenamiento (codificación por la respuesta, solo con entrenamiento); a ridge, en one-hot. Las áreas, en metros cuadrados. Preguntar: ¿cuál de los dos se puede leer? Empatan en error.
 -->
 
 ---
@@ -147,9 +181,243 @@ layout: seccion
 numero: 1
 ---
 
-# Qué atributos usa el modelo
+# Modelos interpretables
 
-Importancia por permutación.
+Pocos modelos se pueden leer completos.
+
+---
+
+# ¿Cuándo se puede leer un modelo?
+
+<div class="cols" style="grid-template-columns: 1fr 1fr; gap: 56px">
+<div>
+
+Una prueba práctica: te doy el modelo y una casa. ¿Puedes calcular tú la predicción y decir **por qué** salió así?
+
+<v-clicks>
+
+- **Simulable:** una persona calcula la predicción a mano, en un tiempo razonable.
+- **Descomponible:** cada parte (un coeficiente, una división, una regla) significa algo por sí sola.
+
+</v-clicks>
+
+<p class="pequeno tenue" v-click>Z. C. Lipton, «The mythos of model interpretability», Communications of the ACM 61 (2018).</p>
+
+</div>
+<div>
+
+<div v-click>
+
+Lo que lo hace posible son **restricciones** al modelo (Rudin, 2019):
+
+- **pocos** términos, reglas o atributos;
+- atributos **con significado** (área, calidad; no pixeles ni componentes principales);
+- efectos que se **suman** uno por uno;
+- a veces, **monotonía**: más deudas nunca bajan el riesgo.
+
+</div>
+
+<div v-click class="nota">
+
+No es una etiqueta de la familia: una regresión lineal con 500 atributos correlacionados ya no se lee, y un árbol de profundidad 20 tampoco.
+
+</div>
+</div>
+</div>
+
+<!--
+La interpretabilidad depende también de quién lee: un valuador lee "calidad general" sin problema; nadie lee el componente principal 7. Por eso los atributos con significado son parte de la definición, no un detalle.
+-->
+
+---
+
+# Los pocos modelos que se pueden leer
+
+<div class="cols legibles" style="grid-template-columns: 1fr 1fr; gap: 20px 56px">
+<div>
+
+### Lineales esparsos
+
+Regresión lineal o logística con **pocos** coeficientes (lasso, Unidad 3). Cada uno se lee con los demás atributos fijos.
+
+</div>
+<div v-click>
+
+### Árboles chicos y reglas
+
+Un árbol de pocos niveles, o una lista de reglas «si… entonces…». Cada predicción es un camino que se recorre a mano.
+
+</div>
+<div v-click>
+
+### Puntajes
+
+Enteros que se suman de memoria. CHADS₂, riesgo de embolia con fibrilación auricular (Gage et al., 2001): 1 punto por insuficiencia cardiaca, hipertensión, 75 años o más y diabetes; 2 por embolia previa.
+
+</div>
+<div v-click>
+
+### Modelos aditivos (GAM)
+
+$g\big(\E[y]\big) = \beta_0 + \sum_j f_j(x_j)$: una **curva** por atributo, que se dibuja y se lee (Hastie y Tibshirani, 1986). Es lo que usó Caruana.
+
+</div>
+</div>
+
+<div v-click class="nota">
+
+Fuera de la lista: bosques aleatorios, *boosting*, SVM con kernel, redes neuronales. Pueden ser más exactos, pero nadie los puede leer completos.
+
+</div>
+
+<style>
+.legibles p { font-size: 22px; line-height: 1.4; margin-top: 4px; }
+.legibles h3 { margin-bottom: 0; }
+</style>
+
+<!--
+CHADS2: C (congestive heart failure), H (hypertension), A (age ≥ 75), D (diabetes), S2 (stroke o ataque isquémico transitorio previo, 2 puntos). Con 0 puntos el riesgo anual es bajo; con 2 o más se recomienda anticoagular. Rudin y Ustun (RiskSLIM) aprenden puntajes así de los datos, con optimización entera. Los GAM generalizan a los GLM de la Unidad 4: cambian cada término lineal w_j x_j por una función f_j(x_j). Los EBM de la biblioteca interpret son GAM ajustados con boosting.
+-->
+
+---
+
+# El modelo ridge completo, en una lámina
+
+<div class="cols" style="grid-template-columns: 1fr 1fr; gap: 48px">
+<div class="tabla-chica">
+
+| un cambio de… | multiplica el precio por |
+|---|---|
+| +1 punto de calidad general | 1.067 |
+| +1 auto de cochera | 1.052 |
+| +1 punto de condición | 1.050 |
+| +1 chimenea | 1.047 |
+| +1 nivel de cocina | 1.041 |
+| +10 % de área habitable | 1.036 |
+| +10 % de terreno | 1.012 |
+| +10 % de sótano | 1.005 |
+| +1 año de construcción | 1.003 |
+| +1 baño | 1.003 |
+| +1 año de remodelación | 1.001 |
+| el barrio | de 0.91 a 1.11 |
+
+</div>
+<div>
+
+Esto **no es una explicación: es el modelo**. Precio = precio de referencia × un factor por atributo; con la lista de barrios, se calcula a mano.
+
+<v-clicks>
+
+- Se lee **con los demás fijos**. Los baños casi no suman porque van con el área: los atributos correlacionados se reparten el efecto.
+- Describe lo que hace el modelo, no lo que pasaría al **construir** una chimenea.
+- Y empata con el *boosting*: 0.138 contra 0.141.
+
+</v-clicks>
+
+</div>
+</div>
+
+<style>
+.tabla-chica table { font-size: 18px; }
+.tabla-chica td { padding: 1px 14px 1px 0; }
+.tabla-chica th { padding-bottom: 4px; }
+</style>
+
+<!--
+El factor del barrio es relativo al barrio típico (la mediana de los 25 factores): el más barato es IDOTRR (junto a las vías del tren, 0.91) y el más caro Stone Brook (1.11). Ridge (alfa = 10) encoge los coeficientes; con lasso quedarían menos atributos y se leería aún más fácil. Las áreas entran en logaritmo: por eso su efecto es por 10 % más, no por metro cuadrado. Los dos cuidados de la derecha (los demás fijos, y no es causal) valen igual para las explicaciones post hoc que veremos después.
+-->
+
+---
+
+# Un árbol que cabe en una lámina
+
+<div class="cols" style="grid-template-columns: 7fr 3fr; gap: 28px">
+<div>
+
+<ArbolAmes />
+
+</div>
+<div>
+
+Profundidad 3; precio en miles de dólares.
+
+<v-click>
+
+Se recorre a mano: calidad 8 y 200 m², 335 mil.
+
+</v-click>
+
+<v-click>
+
+Pero se equivoca un **23 %** en prueba; ridge, un 14 %.
+
+</v-click>
+
+<p class="pequeno" v-click>Profundidad 2, 3 y 4: RECM 0.248, 0.230 y 0.204, con 4, 8 y 16 hojas. Aquí leer cuesta exactitud; con ridge, no.</p>
+
+</div>
+</div>
+
+<!--
+El barrio es el precio mediano del barrio en entrenamiento, en miles de dólares. La predicción de cada hoja es e elevado al promedio del logaritmo del precio de sus casas (un promedio geométrico). El árbol elige primero la calidad, luego el barrio o la calidad otra vez, y al final el área: se puede discutir con un valuador. Moraleja: la interpretabilidad no siempre cuesta exactitud, pero a veces sí; hay que medirlo.
+-->
+
+---
+layout: cita
+autor: C. Rudin, Nature Machine Intelligence 1 (2019)
+nota: "En Ames, el modelo que se lee (ridge) empata con la caja negra. Cuando es así, no hay nada que explicar. Pero no siempre empatan (imágenes, texto, interacciones fuertes), y entonces queda una caja negra y hay que explicarla, sabiendo que la explicación es otra cosa."
+---
+
+*Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead.*
+
+<!--
+El título del artículo es la tesis. Rudin argumenta que en datos tabulares con atributos bien construidos los modelos interpretables suelen empatar con las cajas negras, y que las explicaciones post hoc pueden ser engañosas. Aquí lo comprobamos: empate. La moraleja práctica es probar siempre el modelo interpretable antes. Desde aquí, el resto de la clase es explicabilidad: el modelo LightGBM, que no se puede leer.
+-->
+
+---
+layout: seccion
+numero: 2
+---
+
+# Explicar una caja negra
+
+Importancia por permutación y dependencia parcial.
+
+---
+
+# ¿Qué es una explicación *post hoc*?
+
+<div class="cols" style="grid-template-columns: 11fr 9fr; gap: 48px">
+<div>
+
+El LightGBM tiene 600 árboles y 4,800 hojas: nadie lo lee. Lo único que podemos hacer es **preguntarle**: darle datos y ver qué predice.
+
+<div v-click>
+
+| pregunta | alcance | herramienta |
+|---|---|---|
+| ¿Qué atributos usa? | global | importancia por permutación |
+| ¿Cómo cambia la predicción con un atributo? | global y por casa | dependencia parcial, ICE |
+| ¿Por qué esta predicción? | local | valores de Shapley |
+
+</div>
+</div>
+<div>
+
+<v-clicks>
+
+- **Global:** describe el modelo en todos los datos. **Local:** una sola predicción.
+- **Agnósticas al modelo:** solo usan $\hat f$ como caja negra, así que sirven para cualquiera.
+- Cada una **resume** una función de 12 atributos en un número o una curva, y algo se pierde. Muchos modelos distintos dan el mismo resumen.
+
+</v-clicks>
+
+</div>
+</div>
+
+<!--
+Comparar con las dos láminas anteriores: allá leíamos el modelo; aquí le hacemos preguntas y resumimos sus respuestas. Una explicación responde una pregunta; ninguna es "el" modelo. Por eso conviene saber qué pregunta responde cada herramienta, y cuándo su respuesta puede engañar.
+-->
 
 ---
 
@@ -216,15 +484,6 @@ Al barajar una, queda la otra: se mide lo que se pierde **dados los demás**, no
 <!--
 Además, barajar el área crea casas que no existen: 300 metros cuadrados con un baño. El modelo nunca vio casas así y su respuesta ahí es arbitraria. Eso lo vemos con más claridad en la sección siguiente.
 -->
-
----
-layout: seccion
-numero: 2
----
-
-# Cómo cambia la predicción
-
-Dependencia parcial y curvas ICE.
 
 ---
 
@@ -300,9 +559,9 @@ layout: seccion
 numero: 3
 ---
 
-# Valores de Shapley
+# Explicar una predicción
 
-Repartir una predicción entre los atributos.
+Valores de Shapley: repartir una predicción entre los atributos.
 
 ---
 
@@ -444,7 +703,7 @@ Si $\hat f(\vx) = \vw\T\vx + b$, con pesos $w_j$ y sesgo $b$, la contribución d
 
 <v-click>
 
-**El costo.** Con 12 atributos hay $2^{12} = 4{,}096$ coaliciones; con 100 casas de fondo, 409,600 predicciones por casa explicada: unos 4 segundos.
+**El costo.** Con 12 atributos hay $2^{12} = 4{,}096$ coaliciones; con 100 casas de fondo, 409,600 predicciones por casa explicada: unos 3 segundos.
 
 </v-click>
 
@@ -467,7 +726,7 @@ Verificado en la libreta: la enumeración y `shap` difieren en a lo más $2.5 \t
 </div>
 
 <!--
-Intervencional: fijamos los atributos de S y tomamos los demás de su distribución marginal, como si interviniéramos la casa. La alternativa "observacional" condiciona en X_S = x_S, que es más difícil de estimar. Sin fondo, TreeExplainer usa la versión tree_path_dependent, que aproxima la condicional con las cuentas de los árboles. Para modelos que no son árboles, KernelSHAP muestrea coaliciones (mucho más lento).
+Para un modelo lineal, SHAP solo repite lo que ya se leía en los coeficientes: a un modelo interpretable no le hace falta una explicación. Intervencional: fijamos los atributos de S y tomamos los demás de su distribución marginal, como si interviniéramos la casa. La alternativa "observacional" condiciona en X_S = x_S, que es más difícil de estimar. Sin fondo, TreeExplainer usa la versión tree_path_dependent, que aproxima la condicional con las cuentas de los árboles. Para modelos que no son árboles, KernelSHAP muestrea coaliciones (mucho más lento).
 -->
 
 ---
@@ -572,12 +831,12 @@ Slack et al. (2020) construyeron clasificadores que discriminan por raza en los 
 
 <div v-click class="nota">
 
-Una explicación *post hoc* no es una auditoría. Si lo que está en juego es alto, mejor un modelo que se pueda leer directamente.
+Una explicación *post hoc* no es una auditoría, y no vuelve interpretable al modelo. Si lo que está en juego es alto, mejor un modelo que se pueda leer directamente.
 
 </div>
 
 <!--
-Para afirmaciones causales ("si agrego una chimenea, el precio sube tanto") se necesita un experimento o un modelo causal explícito. Slack, Hilgard, Jia, Singh y Lakkaraju, AIES 2020, "Fooling LIME and SHAP". La razón de fondo es la misma de las casas imposibles: los métodos evalúan el modelo fuera de los datos.
+El primer punto vale también para los modelos interpretables: los coeficientes de ridge tampoco son causales. Los otros dos son propios de la explicabilidad: un modelo que se lee no tiene "otra explicación" que la suya, y no se puede disfrazar ante quien lo lee. Para afirmaciones causales ("si agrego una chimenea, el precio sube tanto") se necesita un experimento o un modelo causal explícito. Slack, Hilgard, Jia, Singh y Lakkaraju, AIES 2020, "Fooling LIME and SHAP". La razón de fondo es la misma de las casas imposibles: los métodos evalúan el modelo fuera de los datos.
 -->
 
 ---
@@ -585,13 +844,13 @@ Para afirmaciones causales ("si agrego una chimenea, el precio sube tanto") se n
 # Para llevarse
 
 <div class="cols cols-6-4" style="flex: 1">
-<div style="font-size: 25px; line-height: 1.4">
+<div style="font-size: 24px; line-height: 1.4">
 
 1. Exacto no quiere decir seguro: hay que **mirar qué aprendió** el modelo.
-2. Primero, probar un modelo **interpretable por diseño**; si empata, usarlo.
-3. Permutación: cuánto **depende** el modelo de un atributo, dados los demás.
-4. PDP e ICE: **cómo** cambia la predicción; cuidado con las casas que no existen.
-5. SHAP: el único reparto **aditivo** con los axiomas de Shapley. Explica el modelo, no el mundo.
+2. **Interpretable:** el modelo mismo se lee (lineal esparso, árbol chico, puntaje, aditivo). Son pocos, y la lectura es exacta.
+3. **Explicable:** de una caja negra se calcula después un **resumen**. Es una aproximación, no el modelo.
+4. Primero, probar un modelo interpretable; si empata, usarlo.
+5. Permutación: **qué** usa. PDP e ICE: **cómo**. SHAP: **por qué esta** predicción. Describen el modelo, no el mundo.
 
 </div>
 <div>
@@ -604,7 +863,7 @@ Para afirmaciones causales ("si agrego una chimenea, el precio sube tanto") se n
 
 **Laboratorio 5:** árboles y *boosting* desde cero.
 
-**Lectura:** C. Molnar, *Interpretable Machine Learning*, 2.ª ed. (2022), caps. 8.1, 8.5 y 9.5–9.6; C. Rudin, *Nature Machine Intelligence* 1 (2019).
+**Lectura:** C. Rudin, *Nature Machine Intelligence* 1 (2019); Z. C. Lipton, *Communications of the ACM* 61 (2018); C. Molnar, *Interpretable Machine Learning*, 2.ª ed. (2022), caps. 3 y 5 (modelos interpretables), 8.1, 8.5 y 9.5–9.6 (explicaciones).
 
 </div>
 </div>

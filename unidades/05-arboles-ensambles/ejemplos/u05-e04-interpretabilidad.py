@@ -20,10 +20,15 @@
 #
 # A mediados de los años noventa, un proyecto financiado para reducir costos hospitalarios entrenó varios modelos para estimar el riesgo de muerte de pacientes con neumonía; la idea era decidir a quién hospitalizar y a quién mandar a casa con antibióticos (Cooper et al., *Artificial Intelligence in Medicine*, 1997). Uno de los modelos, un sistema de reglas, aprendió que **tener asma reduce el riesgo**. Los datos no mentían: a los pacientes con asma y neumonía se les hospitalizaba de inmediato, muchas veces en terapia intensiva, y ese tratamiento agresivo hacía que murieran menos que el promedio. Pero usar el modelo para decidir habría mandado a casa justo a los pacientes que más atención necesitan. Las redes neuronales del mismo proyecto eran más exactas, y no se usaron porque nadie podía revisar si habían aprendido lo mismo. Veinte años después, R. Caruana y sus colaboradores volvieron a esos datos con un modelo aditivo interpretable y encontraron la misma regla del asma, y otras parecidas (*KDD*, 2015).
 #
-# La lección: un modelo puede ser **exacto y peligroso a la vez**, y la exactitud medida en datos de prueba no lo delata, porque los datos de prueba tienen el mismo sesgo que los de entrenamiento. Para saberlo hay que **mirar qué aprendió**. En esta libreta vamos a:
+# La lección: un modelo puede ser **exacto y peligroso a la vez**, y la exactitud medida en datos de prueba no lo delata, porque los datos de prueba tienen el mismo sesgo que los de entrenamiento. Para saberlo hay que **mirar qué aprendió**. Y hay dos maneras muy distintas de hacerlo, que conviene no confundir:
 #
-# 1. entrenar un modelo de *gradient boosting* para el precio de las casas de Ames y compararlo con un modelo lineal, que es interpretable por diseño;
-# 2. medir qué atributos importan con la **importancia por permutación**, y ver cómo la engañan los atributos correlacionados;
+# - **Interpretabilidad.** Es una propiedad del modelo: una persona puede leerlo completo y seguir cómo produce cada predicción (una regresión lineal con pocos atributos con significado, un árbol chico, una lista de reglas, un sistema de puntaje, un modelo aditivo). Así se encontró la regla del asma: el sistema de reglas se podía leer. Aquí el modelo **es** la explicación, y es exacta. Son pocos los modelos que la tienen.
+# - **Explicabilidad.** Si el modelo no se puede leer (600 árboles, una red con millones de pesos), se calcula **después** de entrenarlo otro objeto que resume algún aspecto de él: un número por atributo, una curva, un reparto de una predicción. Son explicaciones ***post hoc***: aproximaciones del modelo, no el modelo.
+#
+# En muchos textos y bibliotecas las dos palabras se usan como sinónimos; aquí, siguiendo a Rudin (2019) y a Lipton (2018), las separamos. En esta libreta vamos a:
+#
+# 1. entrenar un modelo **interpretable** (regresión ridge) y una caja negra (*gradient boosting*) para el precio de las casas de Ames, y leer el primero directamente;
+# 2. explicar la caja negra: medir qué atributos usa con la **importancia por permutación**, y ver cómo la engañan los atributos correlacionados;
 # 3. ver **cómo** influye cada atributo con las curvas de **dependencia parcial** (PDP) y de **expectativa condicional individual** (ICE), y su problema de extrapolación;
 # 4. repartir cada predicción entre los atributos con los **valores de Shapley**: primero a mano con un modelo de juguete, luego exactos por enumeración y verificados contra **SHAP**;
 # 5. leer las gráficas de SHAP (cascada, enjambre y dependencia) y discutir lo que una explicación **no** dice.
@@ -155,7 +160,7 @@ pd.DataFrame(filas).set_index("modelo").round(4)
 # %% [markdown]
 # Los dos se equivocan típicamente en un 12 a 14 % del precio, y la diferencia entre ellos es menor que la incertidumbre de la estimación. Con estos datos, **el modelo lineal empata con el de *boosting***.
 #
-# Éste es justamente el argumento de Cynthia Rudin (*Nature Machine Intelligence*, 2019): en muchos problemas con atributos bien construidos, un modelo interpretable por diseño es igual de exacto que una caja negra, y entonces no hay razón para usar la caja negra y luego tratar de explicarla. Vale la pena comprobarlo **siempre** antes de decidir. Los coeficientes de ridge, llevados a unidades naturales, ya son una explicación completa:
+# Éste es justamente el argumento de Cynthia Rudin (*Nature Machine Intelligence*, 2019): en muchos problemas con atributos bien construidos, un modelo interpretable por diseño es igual de exacto que una caja negra, y entonces no hay razón para usar la caja negra y luego tratar de explicarla. Vale la pena comprobarlo **siempre** antes de decidir. Los coeficientes de ridge, llevados a unidades naturales, no son una explicación del modelo: **son el modelo**, completo.
 
 # %%
 nombres_lin = modelo_lin[0].get_feature_names_out()
@@ -171,14 +176,15 @@ pd.DataFrame({"cambio": cambio, "efecto en el precio (%)": 100 * (np.exp(efecto.
              index=efecto.index).round(1)
 
 # %% [markdown]
-# Con todo lo demás fijo, cada punto de calidad general sube el precio un 6.7 %; un 10 % más de área habitable, un 3.6 %; un lugar más en la cochera, un 5.2 %; cada año más reciente de construcción, un 0.3 %. (El efecto de los baños sale casi nulo porque, dada el área, más baños no agregan mucho: los baños y el área están muy correlacionados.) No hay que explicar nada más: **el modelo es la explicación**.
+# Con todo lo demás fijo, cada punto de calidad general sube el precio un 6.7 %; un 10 % más de área habitable, un 3.6 %; un lugar más en la cochera, un 5.2 %; cada año más reciente de construcción, un 0.3 %. (El efecto de los baños sale casi nulo porque, dada el área, más baños no agregan mucho: los baños y el área están muy correlacionados.) No hay que explicar nada más: **el modelo es la explicación**. Eso sí, la lectura tiene dos cuidados que valdrán también para todo lo que sigue: cada efecto es «con todo lo demás fijo» (por eso los baños casi no cuentan), y describe lo que hace el modelo, no lo que pasaría si alguien construyera una chimenea.
 #
-# Aun así, seguiremos con el modelo de *boosting*, por dos razones. Primera: en muchos problemas (imágenes, textos, datos tabulares con interacciones fuertes) la caja negra sí gana por mucho, y entonces necesitamos herramientas para entenderla. Segunda: las herramientas que veremos sirven para **cualquier** modelo, también para el lineal, y compararlas con lo que ya sabemos del modelo lineal nos ayuda a calibrar qué dicen.
+# Aun así, seguiremos con el modelo de *boosting*, que no se puede leer, por dos razones. Primera: en muchos problemas (imágenes, textos, datos tabulares con interacciones fuertes) la caja negra sí gana por mucho, y entonces no queda más que explicarla desde afuera. Segunda: las herramientas que veremos sirven para **cualquier** modelo, también para el lineal, y compararlas con lo que ya sabemos del modelo lineal nos ayuda a calibrar qué dicen.
 #
-# Dos distinciones que conviene tener presentes:
+# Desde aquí, todo es **explicabilidad**: el modelo de *boosting* no cambia, y lo que calculamos son explicaciones *post hoc*. Conviene tener presente que:
 #
-# - **Global contra local.** Una explicación global describe el modelo completo («la calidad es lo que más pesa»); una local explica una predicción («esta casa vale 250 mil porque…»).
-# - **Por diseño contra *post hoc*.** El modelo lineal es interpretable por diseño. Todo lo que sigue son explicaciones ***post hoc***: se calculan después, mirando el modelo desde afuera, y son **aproximaciones** a lo que hace.
+# - solo usan el modelo como caja negra (le dan datos y miran lo que predice), así que sirven para **cualquier** modelo;
+# - cada una **resume** una función de 12 atributos en un número o una curva, y algo se pierde: muchos modelos distintos tienen el mismo resumen;
+# - las hay **globales**, que describen el modelo en todos los datos («la calidad es lo que más pesa»), y **locales**, que explican una predicción («esta casa vale 250 mil porque…»).
 
 # %% [markdown]
 # ## 3. Importancia por permutación
@@ -649,15 +655,15 @@ gemelas.round(4)
 # | ¿Qué atributos usa el modelo? | importancia por permutación (en prueba), media de $\lvert\phi_j\rvert$ | los atributos correlacionados se reparten (o se esconden) la importancia |
 # | ¿Cómo cambia la predicción con un atributo? | dependencia parcial y curvas ICE; dependencia SHAP | la PDP promedia sobre casas imposibles cuando hay correlación |
 # | ¿Por qué esta predicción? | valores SHAP, cascada | explica el modelo, no el mundo; hay muchos modelos igual de buenos |
-# | ¿Necesito una caja negra? | comparar con un modelo interpretable por diseño | si empatan, usar el interpretable |
+# | ¿Necesito una caja negra? | comparar con un modelo interpretable (que se lee completo) | si empatan, usar el interpretable: no hace falta explicarlo |
 #
-# *Referencias:* L. S. Shapley, «A value for n-person games», en *Contributions to the Theory of Games II* (1953). J. H. Friedman, «Greedy function approximation: a gradient boosting machine», *Annals of Statistics* 29 (2001). S. M. Lundberg y S.-I. Lee, «A unified approach to interpreting model predictions», *NeurIPS* (2017). S. M. Lundberg et al., «From local explanations to global understanding with explainable AI for trees», *Nature Machine Intelligence* 2 (2020). C. Rudin, «Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead», *Nature Machine Intelligence* 1 (2019). R. Caruana et al., «Intelligible models for healthcare», *KDD* (2015). D. Slack et al., «Fooling LIME and SHAP», *AIES* (2020). C. Molnar, *Interpretable Machine Learning*, 2.ª ed. (2022), en línea.
+# *Referencias:* Z. C. Lipton, «The mythos of model interpretability», *Communications of the ACM* 61 (2018). L. S. Shapley, «A value for n-person games», en *Contributions to the Theory of Games II* (1953). J. H. Friedman, «Greedy function approximation: a gradient boosting machine», *Annals of Statistics* 29 (2001). S. M. Lundberg y S.-I. Lee, «A unified approach to interpreting model predictions», *NeurIPS* (2017). S. M. Lundberg et al., «From local explanations to global understanding with explainable AI for trees», *Nature Machine Intelligence* 2 (2020). C. Rudin, «Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead», *Nature Machine Intelligence* 1 (2019). R. Caruana et al., «Intelligible models for healthcare», *KDD* (2015). D. Slack et al., «Fooling LIME and SHAP», *AIES* (2020). C. Molnar, *Interpretable Machine Learning*, 2.ª ed. (2022), en línea.
 
 # %% [markdown]
 # ## 9. Autoevaluación
 
 # %%
-rdp.quiz.mostrar("u05", ids=["u05-p13", "u05-p14", "u05-p15", "u05-p16"])
+rdp.quiz.mostrar("u05", ids=["u05-p17", "u05-p18", "u05-p13", "u05-p14", "u05-p15", "u05-p16"])
 
 # %% [markdown]
 # ## 10. Ejercicios

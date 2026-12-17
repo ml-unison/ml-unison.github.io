@@ -52,7 +52,7 @@ export const unidades: Unidad[] = [
   {
     num: 5, slug: '05-arboles-ensambles', titulo: 'Árboles y ensambles', semanas: '2',
     resumen: 'Los modelos que dominan los datos tabulares, y cómo explicar lo que hacen.',
-    temas: ['Árboles de decisión', 'Bagging y bosques aleatorios', 'Boosting', 'XGBoost y LightGBM', 'SHAP e interpretabilidad'],
+    temas: ['Árboles de decisión', 'Bagging y bosques aleatorios', 'Boosting', 'XGBoost y LightGBM', 'Interpretabilidad y explicabilidad (SHAP)'],
     disponible: true,
   },
   {

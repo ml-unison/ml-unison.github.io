@@ -174,3 +174,25 @@ preguntas:
     retro: Da la forma que tenga el modelo; con árboles, una función escalonada.
   explicacion: |
     En Ames, de las 31 casas reales de 250 m² o más solo una tiene calidad 5 o menos, pero el 36 % de los puntos que la PDP promedia en 250 m² tienen esa calidad. Los efectos locales acumulados (ALE) corrigen esto promediando solo sobre casas cercanas.
+- id: u05-p17
+  tipo: opcion
+  enunciado: |
+    Un banco entrena un bosque aleatorio de 500 árboles para aprobar créditos y, para cada solicitante rechazado, calcula sus valores SHAP. ¿Cuál afirmación es correcta?
+  opciones:
+  - texto: El modelo sigue sin ser interpretable; los valores SHAP son una explicación *post hoc* que resume una predicción de un modelo que nadie puede leer.
+    correcta: true
+  - texto: Con los valores SHAP, el bosque se vuelve un modelo interpretable.
+    retro: Interpretabilidad es una propiedad del modelo mismo (que se pueda leer completo). SHAP no cambia el modelo; calcula un resumen de él.
+  - texto: Los valores SHAP dicen qué tendría que cambiar el solicitante para que le aprueben el crédito.
+    retro: Describen cómo reparte el modelo su predicción entre los atributos, no qué pasaría si el solicitante cambiara algo; eso es una pregunta causal o contrafactual.
+  - texto: Interpretabilidad y explicabilidad son lo mismo, así que no hay diferencia con usar una regresión logística esparsa.
+    retro: Con una logística esparsa el modelo completo se lee y la lectura es exacta; con el bosque solo se tiene una aproximación calculada desde afuera.
+  explicacion: |
+    Un modelo **interpretable** se lee completo y no necesita explicación: el modelo es la explicación. Una caja negra se puede **explicar** con herramientas *post hoc* (permutación, PDP, SHAP), pero esas explicaciones son resúmenes del modelo, no el modelo, y no lo vuelven interpretable (Rudin, 2019).
+- id: u05-p18
+  tipo: vf
+  enunciado: |
+    Toda regresión lineal es un modelo interpretable, sin importar cuántos atributos tenga ni qué signifiquen.
+  respuesta: false
+  explicacion: |
+    Falso. La interpretabilidad depende de que una persona pueda leer el modelo completo: pocos términos y atributos con significado. Una regresión lineal con 500 atributos correlacionados, o con pixeles o componentes principales como atributos, ya no se lee, aunque sea lineal. Lo mismo pasa con un árbol de profundidad 20.

@@ -1,6 +1,6 @@
 # Notas para continuar el trabajo con Claude Code
 
-Última actualización: 2026-11-27. Este archivo está en un **repositorio público**: aquí no van
+Última actualización: 2026-12-17. Este archivo está en un **repositorio público**: aquí no van
 soluciones, enunciados de exámenes ni tokens. Lo privado vive en `ml-unison/soluciones`.
 
 Al empezar una sesión en otra computadora, pídele a Claude: *«Lee `.claude/NOTAS.md` y
@@ -67,6 +67,11 @@ node herramientas/construir.mjs        # todo a _construccion/
     EfficientNet) y `u06-04-transferencia-deteccion` (qué ve cada capa, última capa contra ajuste fino,
     detección de R-CNN a YOLO26). Secuencias pasó a `u06-05` (libreta `e07`). Libretas nuevas e04
     transferencia, e05 detección y e06 ajuste fino de YOLO con Global Wheat (solo Colab con GPU).
+  - U5 tema 4 rehecho (2026-12-17, publicado): `u05-04` ahora se llama «Interpretabilidad y explicabilidad» y separa
+    los dos conceptos (el profesor señaló que la versión anterior los confundía). Primero, modelos **interpretables**
+    (se leen completos: lineales dispersos, árboles chicos, puntajes, GAM; ridge y árbol de profundidad 3 de Ames con
+    `ArbolAmes.vue`); después, **explicabilidad** post hoc de la caja negra (permutación, PDP/ICE, SHAP). Libreta e04
+    y quiz u05 (p17, p18) alineados. Terminología: *sparse* = **disperso** (no «esparso» ni «ralo»).
   - Secuencias dividida en tres (2026-11-19, en `rediseno-2027`, vista previa; cifras de la Mac Mini, en revisión):
     `u06-05-recurrentes-lstm` (RNN desenrollada, BPTT con números, LSTM compuerta por compuerta, qué guarda
     la celda, GRU), `u06-06-atencion-transformers` (traductor español→inglés con libreta nueva `e08` y

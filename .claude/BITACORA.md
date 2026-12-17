@@ -30,7 +30,7 @@ explicar una predicción** (Shapley y SHAP, sin cambios de fondo) → límites y
 - Verificado: desbordes, capturas, pytest (138), libreta completa con nbmake, exportación de quizzes y construcción.
 - Vista previa publicada (`af8ade4`). Terminología: *sparse* se traduce **disperso** (decisión del profesor: es el
   término común en español); se cambiaron «esparso» (u05-04, quiz p17, sitio) y «ralo» (u05-03, libreta u04-e04).
-- Pendiente: revisión del profesor en la vista previa y merge a `main`.
+- El profesor aprobó; merge a `main` (avance rápido, `ba046ad`) el 2026-12-17.
 
 ## 2026-11-25 · Mac Mini (M4, 16 GB, `~/Documents/Cursos/ML/`)
 

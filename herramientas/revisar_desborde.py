@@ -1,4 +1,5 @@
-"""Busca láminas cuyo contenido se sale del área visible o tapa el pie.
+"""Busca láminas cuyo contenido se sale del área visible o tapa el pie, y fórmulas que no se
+convirtieron (TeX crudo con $…$ a la vista, p. ej. dentro de un <p> o <div> de HTML, que Markdown no procesa).
 
 Uso: uv run python herramientas/revisar_desborde.py [filtro] [--capturas DIR] [--todas]
 (--todas guarda la captura de cada lámina, no solo de las que se desbordan)
@@ -39,6 +40,20 @@ MEDIR = """() => {
   return [Math.round(peor), quien];
 }"""
 
+CRUDO = r"""(i) => {
+  const lay = document.querySelector('.slidev-page-' + i + ' .slidev-layout') || document.querySelector('.slidev-layout');
+  if (!lay) return [];
+  const malos = [];
+  const w = document.createTreeWalker(lay, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) {
+    const n = w.currentNode, p = n.parentElement;
+    if (!p || p.closest('.katex, pre, code, svg, script, style')) continue;
+    const m = n.textContent.match(/\$[^$\s][^$]*\$|\\[A-Za-z]{2,}\{?/);
+    if (m) malos.push(m[0].slice(0, 50));
+  }
+  return malos;
+}"""
+
 def servir(directorio):
     class Callado(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
@@ -69,11 +84,15 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             if res and res[0] > 10:
                 problemas += 1
                 print(f'{f.stem} lámina {i}: se sale {res[0]} px — {res[1]}')
-            if capturas and (todas or (res and res[0] > 10)):
+            crudo = pag.evaluate(CRUDO, i)
+            if crudo:
+                problemas += 1
+                print(f'{f.stem} lámina {i}: fórmula sin convertir — {" · ".join(crudo[:3])}')
+            if capturas and (todas or (res and res[0] > 10) or crudo):
                 capturas.mkdir(parents=True, exist_ok=True)
                 pag.screenshot(path=str(capturas / f'{f.stem}-{i:02d}.png'))
             i += 1; vistos += 1
         srv.shutdown(); srv.server_close()
         print(f'{f.stem}: {vistos} láminas revisadas')
     nav.close()
-print(f'{problemas} problemas' if problemas else 'Sin desbordes')
+print(f'{problemas} problemas' if problemas else 'Sin desbordes ni fórmulas sin convertir')

@@ -2,8 +2,8 @@
 // Exactitud en el Titanic (libreta u01-e01): una fuga de información se ve "demasiado buena".
 const filas = [
   { nombre: 'Predecir siempre «no sobrevive»', v: 0.618, tipo: 'base' },
-  { nombre: 'Regresión logística (validación cruzada)', v: 0.801, tipo: 'ok' },
-  { nombre: 'La misma, agregando la columna «bote»', v: 0.972, tipo: 'fuga' },
+  { nombre: 'Un modelo con los datos de cada pasajero', v: 0.801, tipo: 'ok' },
+  { nombre: 'El mismo, agregando la columna «bote»', v: 0.972, tipo: 'fuga' },
 ]
 const W = 1060, x0 = 430, x1 = 980
 const x = (v: number) => x0 + v * (x1 - x0)

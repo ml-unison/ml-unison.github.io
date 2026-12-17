@@ -28,7 +28,7 @@ export const unidades: Unidad[] = [
   {
     num: 1, slug: '01-introduccion', titulo: 'Introducción y flujo de trabajo', semanas: '2',
     resumen: 'Qué significa aprender de datos, el ciclo de vida de un modelo y cómo evaluar sin engañarnos.',
-    temas: ['Paradigmas de aprendizaje', 'Riesgo empírico y ERM', 'Fuga de información', 'Ética y sesgo', 'pandas', 'Ingeniería de atributos y pipelines'],
+    temas: ['Paradigmas de aprendizaje', 'Riesgo empírico y ERM', 'Fuga de información', 'Ética y sesgo', 'pandas', 'Ingeniería de características y pipelines'],
     disponible: true,
   },
   {

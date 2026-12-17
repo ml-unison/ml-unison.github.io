@@ -483,7 +483,7 @@ El mismo clasificador lineal pasa de 83.6 % a 89.3 % solo por cambiar la represe
 
 <Caja tipo="idea">
 
-Las convoluciones hacen la **ingeniería de atributos** que antes se hacía a mano (como los filtros de Sobel), pero aprendida de los datos y para el problema.
+Las convoluciones hacen la **ingeniería de características** que antes se hacía a mano (como los filtros de Sobel), pero aprendida de los datos y para el problema.
 
 </Caja>
 

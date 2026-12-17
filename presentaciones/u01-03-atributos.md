@@ -1,6 +1,6 @@
 ---
 theme: none
-title: Ingeniería de atributos y pipelines
+title: Ingeniería de características y pipelines
 unidad: Unidad 1
 layout: portada
 subtitulo: Convertir datos reales en una matriz que un modelo pueda usar, sin hacer trampa
@@ -25,7 +25,7 @@ info: |
   Reconocimiento de Patrones · Unidad 1 · Licenciatura en Ciencias de la Computación, Universidad de Sonora.
 ---
 
-# Ingeniería de atributos y pipelines
+# Ingeniería de características y pipelines
 
 ---
 layout: pregunta
@@ -62,7 +62,7 @@ $$
 
 <div v-click class="pequeno" style="margin-top: 24px">
 
-La **ingeniería de atributos** es diseñar $\phi$: la función que convierte cada registro $i$ en un vector de números $\vx^{(i)}$. Los modelos de todo el curso trabajan sobre la matriz $\vX \in \R^{M \times n}$ cuyas filas son esos vectores: $M$ registros con $n$ atributos cada uno.
+La **ingeniería de características** es diseñar $\phi$: la función que convierte cada registro $i$ en un vector de números $\vx^{(i)}$. Los modelos de todo el curso trabajan sobre la matriz $\vX \in \R^{M \times n}$ cuyas filas son esos vectores: $M$ registros con $n$ atributos (o características) cada uno.
 
 </div>
 </div>
@@ -381,17 +381,216 @@ Todo junto, y sin fugas.
 
 ---
 
-# Cada columna con su tratamiento
+# `Pipeline`: pasos en cadena
+
+<div class="cols cols-centro" style="grid-template-columns: 11fr 9fr; gap: 48px; flex: 1">
+<div>
+
+```python {all|2|3|5|6}
+imputar_y_escalar = make_pipeline(
+    SimpleImputer(strategy="median"),   # paso 1
+    StandardScaler(),                   # paso 2
+)
+imputar_y_escalar.fit(X_tr[["LotFrontage"]])
+imputar_y_escalar.transform(X_te[["LotFrontage"]])
+```
+
+</div>
+<div>
+
+Un `Pipeline` encadena transformaciones: la **salida** de cada paso es la **entrada** del siguiente.
+
+<v-click at="3">
+
+**`fit`**, paso por paso: el imputador aprende la mediana (70) y rellena; luego el escalador aprende la media y la desviación **de los datos ya rellenados**, y escala.
+
+</v-click>
+
+<v-click at="4">
+
+**`transform`**: aplica los mismos pasos, en el mismo orden, con lo que se aprendió. No aprende nada nuevo.
+
+</v-click>
+</div>
+</div>
+
+<!--
+Los clics van resaltando las líneas del código. Insistir en que el orden importa: el escalador ve los datos que salen del imputador, no los originales. LotFrontage es el frente del terreno, con 18 % de faltantes; la mediana del entrenamiento es 70 pies.
+-->
+
+---
+
+# Con un modelo al final
+
+<div class="cols" style="grid-template-columns: 9fr 11fr; gap: 44px">
+<div>
+
+```python {all|2-3|4|6|7}
+modelo = make_pipeline(
+    SimpleImputer(strategy="median"),
+    StandardScaler(),
+    RidgeCV(),     # el modelo (Unidad 3)
+)
+modelo.fit(X_tr, y_tr)
+modelo.predict(X_nuevo)
+```
+
+<p class="pequeno" v-click="3">Todos los pasos, menos el último, son transformaciones (<code>fit</code> / <code>transform</code>). El último puede ser un modelo (<code>fit</code> / <code>predict</code>).</p>
+
+</div>
+<div v-click="3">
+
+| paso | `fit(X_tr, y_tr)` | `predict(X_nuevo)` |
+|---|---|---|
+| imputador | aprende medianas y rellena | rellena con esas medianas |
+| escalador | aprende medias y desviaciones, y escala | escala con ellas |
+| modelo | aprende sus coeficientes | predice |
+
+<div class="nota" v-click="5">
+
+El `Pipeline` completo se comporta como **un modelo más**: tiene `fit` y `predict`, y se le puede pasar a la validación cruzada.
+
+</div>
+</div>
+</div>
+
+<!--
+No hace falta saber todavía qué es RidgeCV: es un modelo lineal que veremos en la Unidad 3. Lo importante es la tabla: en fit cada paso aprende y transforma; en predict solo aplica.
+-->
+
+---
+
+# `Pipeline` o `make_pipeline`
+
+<div class="cols codigo-chico" style="gap: 44px">
+<div>
+
+### Dos formas de escribir lo mismo
+
+```python
+Pipeline([("imputar", SimpleImputer(strategy="median")),
+          ("escalar", StandardScaler()),
+          ("modelo",  RidgeCV())])
+
+make_pipeline(SimpleImputer(strategy="median"),
+              StandardScaler(), RidgeCV())
+# nombres automáticos: "simpleimputer",
+# "standardscaler", "ridgecv"
+```
+
+<p class="pequeno"><code>Pipeline</code> recibe parejas (nombre, paso); <code>make_pipeline</code> pone el nombre de la clase en minúsculas.</p>
+
+</div>
+<div v-click>
+
+### Para qué sirven los nombres
+
+```python
+modelo.named_steps["simpleimputer"].statistics_
+# las medianas aprendidas
+modelo[-1].coef_          # el último paso
+modelo[:-1].transform(X)  # todo menos el modelo
+
+modelo.set_params(simpleimputer__strategy="mean")
+```
+
+<p class="pequeno">Para revisar lo aprendido y para cambiar un parámetro de un paso: <code>paso__parámetro</code>, con doble guion bajo. Así se buscarán hiperparámetros en la Unidad 3.</p>
+
+</div>
+</div>
+
+---
+
+# `ColumnTransformer`: un tratamiento por grupo
+
+<div class="codigo-chico">
+
+```python {all|2|3|5}
+prep = ColumnTransformer([
+    ("num", SimpleImputer(strategy="median"), ["LotFrontage", "GrLivArea"]),
+    ("cat", OneHotEncoder(handle_unknown="ignore"), ["Neighborhood"]),
+])
+Z = prep.fit_transform(X_tr)      # 1,168 × 27
+```
+
+</div>
+
+<div class="cols" style="grid-template-columns: 9fr 11fr; gap: 40px; margin-top: 6px">
+<div>
+
+<p class="pequeno">Cada rama es una tripleta: <b>(nombre, transformación, columnas)</b>.</p>
+
+<TablaMini v-click="3" :columnas="['num__LotFrontage', 'num__GrLivArea', 'cat__Neighborhood_Blmngtn', '…']" :filas="[[70, 902, 0, '…'], [70, 1344, 0, '…'], [138, 3086, 0, '…']]" :tam="16" />
+
+</div>
+<div class="pequeno">
+
+<v-click at="3">
+
+- Cada transformación aprende **solo con sus columnas**; los resultados se **pegan lado a lado**, en el orden de la lista: 2 numéricas + 25 barrios = 27 columnas.
+- Las dos primeras casas no tenían `LotFrontage`: ahora tienen 70.
+
+</v-click>
+
+<div v-click="4" class="nota">
+
+Las columnas que no están en ninguna rama **se descartan** (`remainder="drop"`, por omisión). Para conservarlas sin tocar: `remainder="passthrough"`.
+
+</div>
+</div>
+</div>
+
+<!--
+Las tres filas de la tabla son las tres primeras casas del entrenamiento (semilla 2011), las mismas de la libreta. El descarte silencioso de columnas es una fuente común de confusión: el modelo "pierde" columnas sin avisar. make_column_transformer es al ColumnTransformer lo que make_pipeline al Pipeline: pone los nombres solo. prep.get_feature_names_out() da el nombre de cada columna de salida (rama__columna).
+-->
+
+---
+
+# Una rama puede ser un `Pipeline`
+
+<div class="codigo-chico">
+
+```python {all|1|3|4|6}
+numericas = make_pipeline(SimpleImputer(strategy="median"), StandardScaler())
+prep = ColumnTransformer([
+    ("num", numericas, ["LotFrontage", "GrLivArea"]),
+    ("cat", OneHotEncoder(handle_unknown="ignore"), ["Neighborhood"]),
+])
+modelo = make_pipeline(prep, RidgeCV())
+```
+
+</div>
+
+<div class="cols" style="gap: 48px; margin-top: 8px">
+<div>
+
+Las piezas se **anidan**: un `Pipeline` dentro de una rama, el `ColumnTransformer` dentro de otro `Pipeline`, y el modelo al final.
+
+</div>
+<div v-click="5">
+
+`modelo.fit(X_tr, y_tr)` recorre todo:
+
+1. cada rama aprende con **sus** columnas;
+2. se pegan los resultados;
+3. el modelo aprende con la matriz pegada.
+
+</div>
+</div>
+
+---
+
+# Las casas de Ames: cinco ramas
 
 <DiagramaPipeline />
 
 ---
 
-# En código
+# Todo junto, línea por línea
 
 <div class="codigo-chico">
 
-```python
+```python {all|2-8|3|4|5|6|7|9-10|12|13}
 imputar = SimpleImputer(strategy="median", add_indicator=True)
 preprocesamiento = ColumnTransformer([
     ("sesgadas",  make_pipeline(FunctionTransformer(np.log1p), StandardScaler()), sesgadas),
@@ -411,7 +610,28 @@ modelo.predict(X_nuevo)                        # aplica TODO, en el mismo orden
 
 <div class="nota">
 
-Un solo objeto: se entrena, se valida, se guarda y se despliega completo.
+`TransformedTargetRegressor` hace lo mismo con la **respuesta**: entrena con $\log(\text{precio})$ y devuelve la predicción en dólares. Un solo objeto se entrena, se valida, se guarda y se despliega completo.
+
+</div>
+
+<!--
+Ir clic por clic: cada rama corresponde a una sección de la clase (sesgadas: logaritmo; numéricas: imputar con indicador; edades: la función de fechas; nominales: one-hot; ordinales: la codificación con orden explícito, que antes rellena "Ninguna"). Luego el modelo y la respuesta en logaritmo.
+-->
+
+---
+
+# La misma idea en otras bibliotecas
+
+| | lo que aprende de los datos | la cadena de pasos | por grupos de columnas |
+|---|---|---|---|
+| scikit-learn | `fit` / `transform` | `Pipeline` | `ColumnTransformer` |
+| R (tidymodels) | los pasos `step_*()` de una receta (`recipes`) | `workflow()`: receta + modelo | selectores como `all_numeric_predictors()` |
+| Spark MLlib | un `Estimator` cuyo `fit` devuelve un `Transformer` | `Pipeline(stages=[…])` | cada etapa con sus `inputCols` |
+| Keras | capas como `Normalization`, que aprenden con `adapt()` | las capas del propio modelo | una entrada por grupo |
+
+<div class="nota">
+
+Cambian los nombres, no la idea: lo que se aprende de los datos se aprende **solo con el entrenamiento** y viaja **con el modelo**.
 
 </div>
 
@@ -483,7 +703,7 @@ Error mediano, con validación cruzada, del **mismo modelo**.
 <div class="cols cols-6-4" style="flex: 1">
 <div class="grande">
 
-1. Ingeniería de atributos es diseñar $\phi$: del registro a un vector.
+1. Ingeniería de características es diseñar $\phi$: del registro a un vector.
 2. `fit` aprende con el entrenamiento; `transform` aplica lo aprendido a todo.
 3. El **tipo** de cada columna decide su tratamiento.
 4. Antes de imputar o quitar, preguntar **por qué**.

@@ -10,6 +10,30 @@ las anteriores, con fecha, computadora, qué se hizo, acuerdos nuevos y pendient
 
 ---
 
+## 2026-12-17 · Mac Mini (M4, 16 GB, `~/Documents/Cursos/ML/`)
+
+**Revisión de la Unidad 1 (presentaciones), a pedido del profesor.**
+- **Fórmulas sin convertir:** u01-01 lámina 20 tenía `$…$` dentro de un `<p>` de HTML (Markdown no procesa lo que va
+  dentro de un bloque HTML; `revisar_katex.mjs` solo lee la fuente y no lo ve). Se cambió por `<div>` con líneas en
+  blanco. `revisar_desborde.py` ahora también busca TeX crudo en las láminas ya construidas.
+- **u01-01:** la sección «Cómo no engañarnos» se simplificó, sin modelos que aún no se ven. Las barras del bote ya no
+  nombran la regresión logística ni la validación cruzada. La lámina de código con `StandardScaler` y
+  `LogisticRegression` se cambió por la idea de rellenar la edad del Titanic (263 de 1,309 sin edad) con un promedio
+  calculado solo con el entrenamiento.
+- **u01-02 (pandas):** `Series` = valores de un solo tipo + índice; `DataFrame` = conjunto de `Series` con un índice
+  común (antes decía «conjunto de columnas»). Láminas nuevas sobre la alineación por etiquetas (NaN al asignar con
+  otro índice) y `.loc` contra `.iloc`. Sección nueva **Fechas**: la fecha que era texto, `format` / `dayfirst`,
+  `errors="coerce"`, fechas seriales de Excel, `.dt`, restas de fechas, `between`, `date_range`, `resample` y la zona
+  horaria de Hermosillo. `pivot` y `melt` en una lámina cada uno, con `PivotMelt.vue` (colores por papel:
+  identificador, nombres de columna, valores). Se borró `LargoAncho.vue`. Todo verificado con pandas 3.1.
+- **u01-03:** se llama «Ingeniería de características y pipelines» (decisión del profesor: es el nombre usual en
+  español; «atributos» se sigue usando para las columnas). También en u06-03 y en el sitio. La sección de pipelines
+  pasó de una lámina de código a ocho: `Pipeline` paso a paso, con un modelo al final (tabla fit/predict),
+  `Pipeline` o `make_pipeline` (nombres, `paso__parámetro`), `ColumnTransformer` (con salida real de Ames y
+  `remainder="drop"`), ramas anidadas, el diagrama, «Todo junto, línea por línea» y equivalentes en tidymodels,
+  Spark MLlib y Keras.
+- Pendiente: revisión del profesor en la vista previa y merge a `main`.
+
 ## 2026-12-16 · Mac Mini (M4, 16 GB, `~/Documents/Cursos/ML/`)
 
 **u05-04 rehecha: interpretabilidad contra explicabilidad.** El profesor señaló que la presentación confundía los dos

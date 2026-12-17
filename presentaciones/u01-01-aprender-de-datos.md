@@ -363,7 +363,11 @@ $$
 </Caja>
 </div>
 
-<p class="pequeno tenue" style="margin-top: 12px">$h$: el modelo; $\ell$: la pérdida en un dato; $\vx^{(i)}$, $y^{(i)}$: entrada y salida del dato $i$, de los $M$ que vio el modelo; $\E$: promedio sobre todos los datos $(\vx, y)$ posibles del fenómeno.</p>
+<div class="pequeno tenue" style="margin-top: 12px">
+
+$h$: el modelo; $\ell$: la pérdida en un dato; $\vx^{(i)}$, $y^{(i)}$: entrada y salida del dato $i$, de los $M$ que vio el modelo; $\E$: promedio sobre todos los datos $(\vx, y)$ posibles del fenómeno.
+
+</div>
 
 <div v-click class="lema" style="margin-top: 20px">
 
@@ -463,7 +467,7 @@ La calificación deja de medir lo que aprendieron. Con los datos de prueba pasa 
 
 # Una trampa real: la columna «bote»
 
-<p class="tenue" style="margin-bottom: 20px">Exactitud (validación cruzada) al predecir quién sobrevivió al Titanic.</p>
+<p class="tenue" style="margin-bottom: 20px">Porcentaje de aciertos al predecir quién sobrevivió al Titanic, siempre en pasajeros que el modelo no vio.</p>
 
 <BarrasFuga />
 
@@ -484,35 +488,40 @@ La calificación deja de medir lo que aprendieron. Con los datos de prueba pasa 
 
 # La fuga más común es más sutil
 
-<div class="cols codigo-chico" style="gap: 32px">
-<Caja tipo="cuidado" etiqueta="Así no">
+<div class="cols" style="gap: 56px; margin-top: 6px">
+<div>
 
-```python
-X = StandardScaler().fit_transform(X)  # ve todo
-X_tr, X_te, y_tr, y_te = train_test_split(X, y)
-modelo.fit(X_tr, y_tr)
-modelo.score(X_te, y_te)      # optimista
-```
+### Un ejemplo sin modelos
 
-</Caja>
-<Caja tipo="correcto" etiqueta="Así sí">
+A 263 de los 1,309 pasajeros del Titanic les falta la edad. Lo natural es rellenarla con la **edad promedio**.
 
-```python
-X_tr, X_te, y_tr, y_te = train_test_split(X, y)
-modelo = make_pipeline(StandardScaler(),
-                       LogisticRegression())
-modelo.fit(X_tr, y_tr)        # solo ve X_tr
-modelo.score(X_te, y_te)      # honesto
-```
+<v-click>
 
-</Caja>
-</div>
+Pero, ¿el promedio de quiénes? Si se calcula con **todos** los pasajeros, la prueba ya dejó su huella en los datos de entrenamiento: el modelo «vio» un poco del examen.
 
-<div class="grande" style="margin-top: 10px">
-
-Escalar con la media de **todos** los datos le pasa al modelo información de la prueba. Regla: **primero se separa, después se transforma**. Los `Pipeline` de scikit-learn lo garantizan.
+</v-click>
 
 </div>
+<div v-click>
+
+### La regla
+
+1. **Primero se separa** entrenamiento y prueba.
+2. Todo lo que se calcule con los datos (promedios para rellenar, escalas, qué columnas usar) sale **solo del entrenamiento**.
+3. A la prueba se le **aplica** lo calculado, sin recalcular nada.
+
+</div>
+</div>
+
+<div v-click class="nota">
+
+En una fuga así no hay trampa a propósito ni un número absurdo como el del bote: solo una evaluación un poco optimista. En la clase de ingeniería de características veremos la herramienta de scikit-learn que aplica esta regla sola, el `Pipeline`.
+
+</div>
+
+<!--
+Hacer la analogía con el examen: calcular el promedio con todos es como dejar que el examen influya en lo que se estudió. El efecto en este ejemplo es pequeño, y por eso es peligroso: nadie lo nota. No hace falta saber qué modelo se usa para entender la regla.
+-->
 
 ---
 layout: seccion

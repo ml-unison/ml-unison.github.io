@@ -134,36 +134,130 @@ El **tipo** decide qué operaciones tienen sentido, y más adelante cómo se cod
 
 ---
 
-# Cómo guarda pandas una tabla
+# Series: una columna con etiquetas
 
-<div class="cols cols-centro" style="gap: 60px; flex: 1">
+<div class="cols cols-centro" style="grid-template-columns: 4fr 6fr; gap: 56px; flex: 1">
 <div>
 
 ```python
-df.dtypes
+s = df["almacenamiento"]
+s
 ```
 
-```text
-clave                     str
-fecha              datetime64
-almacenamiento        float64
-presa                     str
-cap_namo                int64
+<TablaMini :columnas="['índice', 'almacenamiento']" :filas="[[0, 738.54], [1, 2283.69], [2, 1683.92], [3, 79.1], ['…', '…']]" :marcar-cols="[0]" :tam="21" />
+
+</div>
+<div class="grande">
+
+Una **`Series`** tiene dos partes:
+
+- los **valores**: un arreglo de NumPy con **un solo tipo** (`float64`);
+- el **índice**: una **etiqueta** para cada valor (aquí, 0, 1, 2…).
+
+<v-click>
+
+Por ser un arreglo de un solo tipo, las operaciones sobre la `Series` completa son rápidas, sin ciclos `for`:
+
+```python
+100 * df["almacenamiento"] / df["cap_namo"]
+```
+
+</v-click>
+</div>
+</div>
+
+<!--
+El índice por omisión son los números 0, 1, 2, ..., y por eso se confunde con la posición. No lo es: es una etiqueta, y puede ser una clave de presa, una fecha o cualquier otra cosa. Las dos láminas siguientes muestran por qué importa.
+-->
+
+---
+
+# DataFrame: varias Series con un índice común
+
+<div class="cols cols-centro" style="grid-template-columns: 1fr 1fr; gap: 56px; flex: 1">
+<div>
+
+<TablaMini :columnas="['índice', 'clave', 'fecha', 'almacenamiento']" :filas="[[0, 'LCDSO', '2020-01-01', 738.54], [1, 'PECSO', '2020-01-01', 2283.69], [2, 'AOBSO', '2020-01-01', 1683.92], [3, 'AGZCH', '2020-01-01', 79.1]]" :marcar-cols="[0]" :tam="20" />
+
+```python
+df.index      # las etiquetas de las filas
+df.columns    # los nombres de las Series
+df.dtypes     # un tipo por Series
 ```
 
 </div>
 <div class="grande">
 
-Un `DataFrame` es un conjunto de **columnas**; cada una es un arreglo de NumPy con **un solo tipo**.
+Un **`DataFrame`** es un conjunto de `Series`, cada una con su nombre, que **comparten el mismo índice**. El índice es lo que une los valores de una fila.
 
 <v-click>
 
-Por eso las operaciones con columnas completas son rápidas y los ciclos `for` sobre filas son lentos:
+Cada `Series` conserva su propio tipo: `clave` es texto, `fecha` es fecha y `almacenamiento` es número, en la misma tabla.
+
+</v-click>
+</div>
+</div>
+
+---
+
+# El índice manda: pandas alinea por etiquetas
+
+<div class="cols codigo-chico" style="gap: 48px">
+<div>
 
 ```python
-# 11,533 multiplicaciones en una línea, sin ciclos
-df["llenado"] = 100 * df["almacenamiento"] / df["cap_namo"]
+a = pd.Series([10, 20, 30], index=["LCDSO", "PECSO", "AOBSO"])
+b = pd.Series([1, 2, 3],    index=["PECSO", "AOBSO", "ARLSO"])
+a + b
 ```
+
+```text
+AOBSO    32.0
+ARLSO     NaN
+LCDSO     NaN
+PECSO    21.0
+```
+
+</div>
+<div class="grande">
+
+No suma por **posición**, sino por **etiqueta**. Si una etiqueta solo está en una de las dos, el resultado es `NaN`.
+
+<v-click>
+
+Lo mismo pasa al asignar una columna: `df["nueva"] = s` acomoda `s` por etiqueta, y las filas cuya etiqueta no está en `s` quedan en `NaN`, **sin aviso**.
+
+</v-click>
+</div>
+</div>
+
+<!--
+Éste es el origen de muchos NaN misteriosos: una Series calculada aparte (por ejemplo, después de filtrar o de un groupby) que se asigna a un DataFrame con otro índice. Verificado con pandas 3.1.
+-->
+
+---
+
+# Etiqueta o posición: `.loc` e `.iloc`
+
+<div class="cols cols-centro codigo-chico" style="gap: 48px; flex: 1">
+<div>
+
+```python
+llenas = df.loc[df["llenado"] > 50]
+llenas.index        # las etiquetas originales, con huecos
+llenas.loc[5]       # la fila con etiqueta 5, si pasó el filtro
+llenas.iloc[0]      # la primera fila, sea cual sea su etiqueta
+llenas.reset_index(drop=True)   # etiquetas nuevas: 0, 1, 2, ...
+```
+
+</div>
+<div class="grande">
+
+`.loc` busca por **etiqueta**; `.iloc`, por **posición**.
+
+<v-click>
+
+Al principio coinciden (0, 1, 2…). Después de **filtrar u ordenar**, las filas conservan sus etiquetas y ya no coinciden: `llenas.loc[0]` puede dar error aunque `llenas` tenga miles de filas.
 
 </v-click>
 </div>
@@ -269,19 +363,47 @@ Datos del 15 de septiembre de 2022. Mostrar que groupby no es más que tres paso
 
 ---
 
-# Reformatear: largo y ancho
+# Reformatear de largo a ancho: `pivot`
 
-<div class="figura-centro"><LargoAncho /></div>
+<PivotMelt modo="pivot" />
 
-<div class="cols" style="gap: 48px">
+<div class="cols codigo-chico" style="grid-template-columns: 11fr 9fr; gap: 40px; margin-top: 14px">
+
+```python
+ancho = largo.pivot(index="fecha",      # cada fecha, una fila
+                    columns="presa",    # cada presa, una columna
+                    values="llenado")   # lo que va en las celdas
+```
+
 <div class="pequeno">
 
-**Largo**: cómodo para filtrar, agrupar y guardar. Es el formato «ordenado».
+Los **valores** de <span style="color:#8A6510; font-weight:650">presa</span> se vuelven **nombres de columna**. El formato ancho sirve para graficar una serie por presa y para ver los huecos día por día.
+
+<span v-click>Si una pareja (fecha, presa) se repite, `pivot` truena: hay que decidir cómo combinarlas con `pivot_table(..., aggfunc="mean")`.</span>
 
 </div>
+</div>
+
+---
+
+# Reformatear de ancho a largo: `melt`
+
+<PivotMelt modo="melt" />
+
+<div class="cols codigo-chico" style="grid-template-columns: 11fr 9fr; gap: 40px; margin-top: 14px">
+
+```python
+largo = ancho.reset_index().melt(
+    id_vars="fecha",          # se queda como está
+    var_name="presa",         # los nombres de columna van aquí
+    value_name="llenado")     # y los valores, aquí
+```
+
 <div class="pequeno">
 
-**Ancho**: cómodo para graficar series y para ver huecos día por día, como veremos ahora.
+Es la operación inversa: cada columna de presa se «derrite» en filas. El formato largo es el **ordenado**: el cómodo para filtrar, agrupar y guardar.
+
+<span v-click>`reset_index()` es necesario porque, después de `pivot`, la fecha quedó como **índice**, no como columna.</span>
 
 </div>
 </div>
@@ -291,13 +413,13 @@ layout: seccion
 numero: 3
 ---
 
-# Errores silenciosos
+# Fechas
 
-Lo peligroso no es lo que truena, sino lo que funciona mal sin avisar.
+El tipo de dato que más problemas da a quien empieza.
 
 ---
 
-# 1 · La fecha que era texto
+# La fecha que era texto
 
 <div class="cols codigo-chico" style="gap: 40px">
 <div>
@@ -331,6 +453,106 @@ Revisen siempre <code>df.dtypes</code> después de leer un archivo.
 </div>
 
 ---
+
+# Convertir sin adivinar
+
+<div class="codigo-chico">
+
+### Día y mes
+
+```python
+pd.to_datetime("03/04/2022")                     # 2022-03-04: ¡4 de marzo!
+pd.to_datetime("03/04/2022", dayfirst=True)      # 2022-04-03
+pd.to_datetime("03/04/2022", format="%d/%m/%Y")  # 2022-04-03
+```
+
+</div>
+
+<p class="pequeno">En México escribimos día/mes; pandas, si no se le dice, supone mes/día. Con <code>format</code> no hay nada que adivinar, y si una fecha no sigue el formato, truena en lugar de leerla mal.</p>
+
+<div class="cols codigo-chico" style="gap: 40px" v-click>
+<div>
+
+### Lo que no se pudo leer
+
+```python
+f = pd.to_datetime(df["fecha"], format="%Y/%m/%d",
+                   errors="coerce")
+f.isna().sum()   # "2022/09/31", "sin dato" → NaT
+```
+
+</div>
+<div>
+
+### Fechas de Excel
+
+```python
+pd.to_datetime(44562, unit="D",
+               origin="1899-12-30")   # 2022-01-01
+```
+
+<p class="pequeno">Excel guarda días desde 1900: enteros cercanos a 45,000 en una columna de fechas son eso.</p>
+
+</div>
+</div>
+
+<!--
+errors="coerce" no truena: convierte lo que no puede leer en NaT (Not a Time, el NaN de las fechas). Es útil, pero hay que contar los NaT después, porque si no, los datos desaparecen en silencio. Los portales de datos abiertos del gobierno mezclan con frecuencia los tres formatos: texto con barras, texto con guiones y números de Excel.
+-->
+
+---
+
+# Trabajar con fechas
+
+<div class="cols codigo-chico" style="gap: 44px">
+<div>
+
+```python
+f = df["fecha"]
+f.dt.year, f.dt.month, f.dt.day_of_week   # 0 = lunes
+f.max() - f.min()             # Timedelta('1276 days')
+(f - f.min()).dt.days         # días desde el inicio
+```
+
+```python
+# filtrar un periodo: las cadenas se convierten solas
+df[f.between("2022-07-01", "2022-09-30")]
+```
+
+</div>
+<div>
+
+```python
+# todas las fechas del periodo: 1,277 días
+dias = pd.date_range("2020-01-01", "2023-06-30", freq="D")
+```
+
+```python
+# resumir por mes ("MS": inicio de mes)
+df.resample("MS", on="fecha")["llenado"].mean()
+```
+
+<p class="pequeno" v-click>Zonas horarias: Sonora no cambia de horario en verano (<code>"America/Hermosillo"</code>, UTC−7 todo el año), pero otros estados y países sí. Datos con hora de dos lugares se comparan en UTC.</p>
+
+</div>
+</div>
+
+<!--
+day_of_week (antes dayofweek, ya obsoleto en pandas 3) cuenta desde el lunes = 0. Restar fechas da un Timedelta; .dt.days lo convierte en número de días. date_range sirve para encontrar los días que faltan: se compara contra él con reindex, como en la sección siguiente.
+-->
+
+---
+layout: seccion
+numero: 4
+---
+
+# Errores silenciosos
+
+Lo peligroso no es lo que truena, sino lo que funciona mal sin avisar.
+
+---
+
+---
 layout: pregunta
 ---
 
@@ -338,7 +560,7 @@ layout: pregunta
 
 ---
 
-# 2 · Faltantes que no se ven
+# 1 · Faltantes que no se ven
 
 <p class="tenue" style="margin-bottom: 12px">Días con registro de cada presa, enero de 2020 a junio de 2023. <span style="color:#D5433C">En rojo, los días sin registro.</span></p>
 
@@ -359,7 +581,7 @@ Los Pilares no tiene huecos: **entró tarde** al registro. El Novillo y El Molin
 
 ---
 
-# 3 · Uniones que duplican
+# 2 · Uniones que duplican
 
 <div class="cols cols-centro" style="grid-template-columns: 7fr 3fr; gap: 36px; flex: 1">
 <UnionTablas duplicado :tam="16" />
@@ -411,7 +633,7 @@ Hermosillo, en cambio, sí estuvo casi vacía todo el periodo: es un dato real, 
 
 ---
 layout: seccion
-numero: 4
+numero: 5
 ---
 
 # De la tabla a la respuesta
@@ -445,7 +667,7 @@ Baja de enero a julio (riego y evaporación) y sube en agosto y septiembre, con 
 <div class="grande">
 
 1. ¿De dónde vienen los datos y qué significa **cada columna**?
-2. ¿Los **tipos** son los correctos?
+2. ¿Los **tipos** son correctos, fechas incluidas?
 3. ¿Qué **falta**, incluyendo filas que no existen?
 4. ¿Las **uniones** conservaron el número de filas?
 5. ¿Los valores raros son **imposibles** o solo **inusuales**?

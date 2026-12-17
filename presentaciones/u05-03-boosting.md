@@ -889,7 +889,7 @@ Tres divisiones, numeradas en orden. **Por hojas** (LightGBM) se divide siempre 
 
 <div class="pequeno">
 
-Con $a = 20$ % y $b = 10$ %, cada árbol usa el 30 % de los datos. **EFB:** junta en uno los atributos ralos que nunca son distintos de cero a la vez, como las columnas de un *one-hot*.
+Con $a = 20$ % y $b = 10$ %, cada árbol usa el 30 % de los datos. **EFB:** junta en uno los atributos dispersos que nunca son distintos de cero a la vez, como las columnas de un *one-hot*.
 
 </div>
 </div>

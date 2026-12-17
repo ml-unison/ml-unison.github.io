@@ -236,9 +236,9 @@ La interpretabilidad depende también de quién lee: un valuador lee "calidad ge
 <div class="cols legibles" style="grid-template-columns: 1fr 1fr; gap: 20px 56px">
 <div>
 
-### Lineales esparsos
+### Lineales dispersos
 
-Regresión lineal o logística con **pocos** coeficientes (lasso, Unidad 3). Cada uno se lee con los demás atributos fijos.
+Regresión lineal o logística con **pocos** coeficientes distintos de cero (*sparse*; lasso, Unidad 3). Cada uno se lee con los demás atributos fijos.
 
 </div>
 <div v-click>
@@ -847,7 +847,7 @@ El primer punto vale también para los modelos interpretables: los coeficientes 
 <div style="font-size: 24px; line-height: 1.4">
 
 1. Exacto no quiere decir seguro: hay que **mirar qué aprendió** el modelo.
-2. **Interpretable:** el modelo mismo se lee (lineal esparso, árbol chico, puntaje, aditivo). Son pocos, y la lectura es exacta.
+2. **Interpretable:** el modelo mismo se lee (lineal disperso, árbol chico, puntaje, aditivo). Son pocos, y la lectura es exacta.
 3. **Explicable:** de una caja negra se calcula después un **resumen**. Es una aproximación, no el modelo.
 4. Primero, probar un modelo interpretable; si empata, usarlo.
 5. Permutación: **qué** usa. PDP e ICE: **cómo**. SHAP: **por qué esta** predicción. Describen el modelo, no el mundo.

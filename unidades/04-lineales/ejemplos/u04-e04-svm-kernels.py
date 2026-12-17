@@ -288,7 +288,7 @@ plt.show()
 # \boxed{\;\max_{\boldsymbol{\alpha}} \; \sum_{n=1}^N \alpha_n - \tfrac12\sum_{n=1}^N\sum_{m=1}^N \alpha_n\alpha_m\, y_n y_m\, \mathbf{x}_n^\top\mathbf{x}_m \quad\text{sujeto a}\quad \alpha_n \ge 0,\;\; \sum_{n=1}^N \alpha_n y_n = 0.\;}
 # $$
 #
-# Es otro QP, ahora con $N$ variables en lugar de $d + 1$. Parecería un mal negocio, pero tiene dos virtudes: la solución es **rala** (casi todas las $\alpha_n$ valen cero) y **los datos solo aparecen a través de productos internos** $\mathbf{x}_n^\top\mathbf{x}_m$. La segunda es la que hace posible los kernels de la sección 5. El sesgo $b$ se recupera de cualquier vector de soporte $\mathbf{x}_s$: $b = y_s - \mathbf{w}^\top\mathbf{x}_s$.
+# Es otro QP, ahora con $N$ variables en lugar de $d + 1$. Parecería un mal negocio, pero tiene dos virtudes: la solución es **dispersa** (casi todas las $\alpha_n$ valen cero) y **los datos solo aparecen a través de productos internos** $\mathbf{x}_n^\top\mathbf{x}_m$. La segunda es la que hace posible los kernels de la sección 5. El sesgo $b$ se recupera de cualquier vector de soporte $\mathbf{x}_s$: $b = y_s - \mathbf{w}^\top\mathbf{x}_s$.
 #
 # Resolvamos el dual con `scipy` y comparemos con lo que guarda scikit-learn: `support_` son los índices de los vectores de soporte y `dual_coef_` contiene los productos $\alpha_n y_n$ correspondientes.
 

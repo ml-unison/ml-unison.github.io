@@ -17,7 +17,7 @@ conceptos (casi todo era explicabilidad post hoc, presentada como «interpretabi
 asma y para qué → «Dos palabras, dos cosas distintas» (interpretabilidad = propiedad del modelo, que se lee completo;
 explicabilidad = resumen post hoc de una caja negra; aviso de que en la literatura se usan como sinónimos; se sigue a
 Rudin 2019 y Lipton 2018) → **Sección 1, modelos interpretables**: criterios (simulable, descomponible; pocos términos,
-atributos con significado, aditividad, monotonía), los pocos que lo son (lineales esparsos, árboles chicos y reglas,
+atributos con significado, aditividad, monotonía), los pocos que lo son (lineales dispersos, árboles chicos y reglas,
 puntajes como CHADS₂, GAM), el modelo ridge completo en una tabla de factores, y un árbol de profundidad 3 de Ames
 (`ArbolAmes.vue`; RECM de prueba 0.248 / 0.230 / 0.204 con profundidad 2 / 3 / 4, contra 0.138 de ridge) → cita de
 Rudin → **Sección 2, explicar una caja negra** («¿Qué es una explicación post hoc?», permutación, PDP/ICE) → **Sección 3,
@@ -28,6 +28,8 @@ explicar una predicción** (Shapley y SHAP, sin cambios de fondo) → límites y
   p17 (SHAP no vuelve interpretable a un bosque) y p18 (no toda regresión lineal es interpretable), también en la libreta.
 - Sitio: título «Interpretabilidad y explicabilidad», descripción y objetivo nuevo de la U5.
 - Verificado: desbordes, capturas, pytest (138), libreta completa con nbmake, exportación de quizzes y construcción.
+- Vista previa publicada (`af8ade4`). Terminología: *sparse* se traduce **disperso** (decisión del profesor: es el
+  término común en español); se cambiaron «esparso» (u05-04, quiz p17, sitio) y «ralo» (u05-03, libreta u04-e04).
 - Pendiente: revisión del profesor en la vista previa y merge a `main`.
 
 ## 2026-11-25 · Mac Mini (M4, 16 GB, `~/Documents/Cursos/ML/`)

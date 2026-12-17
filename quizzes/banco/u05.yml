@@ -185,8 +185,8 @@ preguntas:
     retro: Interpretabilidad es una propiedad del modelo mismo (que se pueda leer completo). SHAP no cambia el modelo; calcula un resumen de él.
   - texto: Los valores SHAP dicen qué tendría que cambiar el solicitante para que le aprueben el crédito.
     retro: Describen cómo reparte el modelo su predicción entre los atributos, no qué pasaría si el solicitante cambiara algo; eso es una pregunta causal o contrafactual.
-  - texto: Interpretabilidad y explicabilidad son lo mismo, así que no hay diferencia con usar una regresión logística esparsa.
-    retro: Con una logística esparsa el modelo completo se lee y la lectura es exacta; con el bosque solo se tiene una aproximación calculada desde afuera.
+  - texto: Interpretabilidad y explicabilidad son lo mismo, así que no hay diferencia con usar una regresión logística dispersa.
+    retro: Con una logística dispersa el modelo completo se lee y la lectura es exacta; con el bosque solo se tiene una aproximación calculada desde afuera.
   explicacion: |
     Un modelo **interpretable** se lee completo y no necesita explicación: el modelo es la explicación. Una caja negra se puede **explicar** con herramientas *post hoc* (permutación, PDP, SHAP), pero esas explicaciones son resúmenes del modelo, no el modelo, y no lo vuelven interpretable (Rudin, 2019).
 - id: u05-p18
